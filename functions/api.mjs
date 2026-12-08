@@ -231,7 +231,7 @@ async function stateFor(db, actor) {
     .map(publicMember)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 
-  return { user: publicUser(actor), users, members, options: await readOptions(db) };
+  return { user: publicUser(actor), users, members, options: await readOptions(db), cafe: await readCafe(db) };
 }
 
 async function issueSession(db, row) {
@@ -457,6 +457,93 @@ async function deleteMembers(db, actor, request) {
   return json({ deleted });
 }
 
+// ---------- Café de Boas-Vindas ----------
+const CAFE_STATUS = new Set(['', 'sim', 'nao']);
+
+async function readCafe(db) {
+  let meetings = [];
+  let people = [];
+  try {
+    meetings = rows(await db.from('ami_cafe_meetings').select('id,meeting_date,created_at'));
+    people = rows(await db.from('ami_cafe_people').select('id,meeting_id,name,attended,member,created_at,updated_at'));
+  } catch { /* tabelas ausentes até a migração aplicar */ }
+  return {
+    meetings: meetings.map((m) => ({ id: m.id, date: m.meeting_date, createdAt: isoOrEmpty(m.created_at) })),
+    people: people.map((p) => ({
+      id: p.id, meetingId: p.meeting_id, name: p.name,
+      attended: p.attended, member: p.member, createdAt: isoOrEmpty(p.created_at),
+    })),
+  };
+}
+
+async function createCafeMeeting(db, request) {
+  const body = await readJson(request);
+  const source = body?.meeting;
+  const id = text(source?.id, 64);
+  const date = text(source?.date, 10);
+  if (!ID_RE.test(id) || !DATE_RE.test(date)) throw new AppError('invalid_input', 400);
+  const clash = rows(await db.from('ami_cafe_meetings').select('id').eq('meeting_date', date).limit(1));
+  if (clash.length) throw new AppError('date_taken', 409);
+  const created = rows(await db.from('ami_cafe_meetings').insert({
+    id, meeting_date: date, created_at: nowIso(),
+  }).select('id,meeting_date,created_at'));
+  if (!created.length) throw new AppError('write_conflict', 409);
+  return json({ meeting: { id: created[0].id, date: created[0].meeting_date, createdAt: isoOrEmpty(created[0].created_at) } }, 201);
+}
+
+async function deleteCafeMeetings(db, request) {
+  const body = await readJson(request);
+  const ids = Array.isArray(body?.ids) ? body.ids.filter((id) => ID_RE.test(String(id))).slice(0, 200) : [];
+  if (!ids.length) throw new AppError('invalid_input', 400);
+  let deleted = 0;
+  for (const id of ids) {
+    rows(await db.from('ami_cafe_people').delete().eq('meeting_id', id).select('id'));
+    const removed = rows(await db.from('ami_cafe_meetings').delete().eq('id', id).select('id'));
+    if (removed.length) deleted += 1;
+  }
+  return json({ deleted });
+}
+
+async function saveCafePerson(db, request) {
+  const body = await readJson(request);
+  const source = body?.person;
+  if (!source || typeof source !== 'object') throw new AppError('invalid_input', 400);
+  const id = text(source.id, 64);
+  const meetingId = text(source.meetingId, 64);
+  const name = text(source.name, 80);
+  if (!ID_RE.test(id) || !ID_RE.test(meetingId) || !name) throw new AppError('invalid_input', 400);
+  if (source.attended != null && !CAFE_STATUS.has(source.attended)) throw new AppError('invalid_input', 400);
+  if (source.member != null && !CAFE_STATUS.has(source.member)) throw new AppError('invalid_input', 400);
+  const attended = source.attended || '';
+  const member = source.member || '';
+  const meeting = rows(await db.from('ami_cafe_meetings').select('id').eq('id', meetingId).limit(1));
+  if (!meeting.length) throw new AppError('meeting_not_found', 404);
+  const existing = rows(await db.from('ami_cafe_people').select('id').eq('id', id).limit(1));
+  if (existing.length) {
+    const updated = rows(await db.from('ami_cafe_people')
+      .update({ name, attended, member, updated_at: nowIso() }).eq('id', id).select('id,name,meeting_id,attended,member'));
+    if (!updated.length) throw new AppError('write_conflict', 409);
+    return json({ person: { id: updated[0].id, meetingId: updated[0].meeting_id, name: updated[0].name, attended: updated[0].attended, member: updated[0].member } });
+  }
+  const created = rows(await db.from('ami_cafe_people').insert({
+    id, meeting_id: meetingId, name, attended, member, created_at: nowIso(), updated_at: nowIso(),
+  }).select('id,meeting_id,name,attended,member'));
+  if (!created.length) throw new AppError('write_conflict', 409);
+  return json({ person: { id: created[0].id, meetingId: created[0].meeting_id, name: created[0].name, attended: created[0].attended, member: created[0].member } }, 201);
+}
+
+async function deleteCafePeople(db, request) {
+  const body = await readJson(request);
+  const ids = Array.isArray(body?.ids) ? body.ids.filter((id) => ID_RE.test(String(id))).slice(0, 200) : [];
+  if (!ids.length) throw new AppError('invalid_input', 400);
+  let deleted = 0;
+  for (const id of ids) {
+    const result = rows(await db.from('ami_cafe_people').delete().eq('id', id).select('id'));
+    if (result.length) deleted += 1;
+  }
+  return json({ deleted });
+}
+
 // Migração única dos dados que já existiam no navegador (somente administrador geral e banco vazio).
 async function importLegacy(db, actor, request) {
   if (roleOf(actor) !== 'geral') return errorJson('forbidden', 403);
@@ -544,6 +631,10 @@ export function createApplication({ db }) {
       if (path === '/api/members' && request.method === 'POST') return await upsertMember(db, me, request);
       if (path === '/api/members/delete' && request.method === 'POST') return await deleteMembers(db, me, request);
       if (path === '/api/options' && request.method === 'POST') return await saveOptions(db, me, request);
+      if (path === '/api/cafe/meeting' && request.method === 'POST') return await createCafeMeeting(db, request);
+      if (path === '/api/cafe/meeting/delete' && request.method === 'POST') return await deleteCafeMeetings(db, request);
+      if (path === '/api/cafe/person' && request.method === 'POST') return await saveCafePerson(db, request);
+      if (path === '/api/cafe/person/delete' && request.method === 'POST') return await deleteCafePeople(db, request);
       if (path === '/api/import' && request.method === 'POST') return await importLegacy(db, me, request);
 
       if (path === '/api/users' && request.method === 'POST') {

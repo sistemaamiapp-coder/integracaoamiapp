@@ -808,6 +808,65 @@ body.modal-open{overflow:hidden}
 .admin-units .flag-chip{font-size:9.5px;padding:2px 7px;letter-spacing:.03em;text-transform:none}
 .admin-units .flag-chip svg{width:11px;height:11px}
 
+/* ═══════════ Café de Boas-Vindas ═══════════ */
+.cafe-tools{margin-left:auto}
+.cafe-new{margin-bottom:16px}
+.cafe-new-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.cafe-new-row label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted);flex:1;min-width:190px;max-width:260px}
+.cafe-new-row input{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 13px;
+  font-size:13px;color:var(--ink);color-scheme:dark;transition:border-color .15s;
+}
+.cafe-new-row input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(201,21,31,.13)}
+.cafe-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.cafe-stat{
+  position:relative;background:linear-gradient(160deg,var(--surface-2),var(--surface));
+  border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 14px 12px;overflow:hidden;
+}
+.cafe-stat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--cs)}
+.cafe-stat span{display:block;font-size:11px;font-weight:600;color:var(--muted);line-height:1.35;min-height:30px}
+.cafe-stat b{font-family:var(--font-display);font-size:30px;line-height:1.1;color:var(--ink);letter-spacing:.02em}
+.cafe-panel{padding:calc(20px * var(--site-space,1))}
+.cafe-meeting{
+  border:1px solid var(--line);border-radius:var(--radius-sm);background:rgba(255,255,255,.025);
+  padding:14px 16px;margin-bottom:12px;
+}
+.cafe-meeting:last-child{margin-bottom:0}
+.cafe-meeting-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.cafe-meeting-head b{display:block;font-size:13.5px;color:var(--ink)}
+.cafe-meeting-head span{font-size:11.5px;color:var(--faint)}
+.cafe-del{flex:none}
+.cafe-empty{font-size:12.5px;color:var(--faint);padding:6px 2px 2px}
+.cafe-add{display:flex;gap:8px;margin-bottom:10px}
+.cafe-add input{
+  flex:1;min-width:0;background:rgba(0,0,0,.28);border:1px solid var(--line-strong);border-radius:9px;
+  padding:8px 12px;font-size:13px;color:var(--ink);transition:border-color .15s;
+}
+.cafe-add input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(201,21,31,.13)}
+.cafe-person{
+  display:grid;grid-template-columns:minmax(120px,1fr) 148px 178px 32px;align-items:center;gap:8px;
+  padding:7px 0;border-top:1px solid var(--line);
+}
+.cp-name{font-size:13px;font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cafe-person select{
+  background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;
+  font-size:12px;font-weight:500;color:var(--ink);cursor:pointer;color-scheme:dark;transition:border-color .15s;
+  width:100%;
+}
+.cafe-person select:focus{outline:none;border-color:var(--red)}
+.cafe-person .icon-btn.del{width:30px;height:30px}
+.cafe-person .icon-btn.del:hover{color:var(--danger);background:rgba(255,59,82,.12)}
+.cafe-empty-state{padding:26px 10px}
+@media (max-width:1180px){
+  .cafe-stats{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:760px){
+  .cafe-stats{grid-template-columns:repeat(2,1fr)}
+  .cafe-person{grid-template-columns:1fr 1fr 32px}
+  .cafe-person .cp-name{grid-column:1 / -1}
+  .cafe-tools{margin-left:0}
+}
+
 /* ═══════════ Relatório mensal (administradores) ═══════════ */
 .report-panel{margin-bottom:16px}
 .report-actions{display:flex;gap:10px;flex-wrap:wrap}
@@ -905,6 +964,15 @@ body.modal-open{overflow:hidden}
   .main{padding:0!important}
   body.printing-report .view:not(#view-report){display:none!important}
   body.printing-report #view-report{display:block!important;animation:none!important}
+  body.printing-cafe .view:not(#view-cafe){display:none!important}
+  body.printing-cafe #view-cafe{display:block!important;animation:none!important}
+  body.printing-cafe .month-strip,body.printing-cafe .cafe-new,body.printing-cafe .cafe-add,body.printing-cafe .cafe-del{display:none!important}
+  body.printing-cafe .cafe-stats{grid-template-columns:repeat(3,1fr)}
+  .cafe-stat{background:#fff!important;border:1px solid #E3C6CA!important;box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+  .cafe-stat::before{background:#C9151F!important}
+  .cafe-stat span,.cafe-meeting-head span,.cafe-empty{color:#555!important}
+  .cafe-stat b,.cafe-meeting-head b,.cp-name{color:#141414!important}
+  .cafe-meeting{background:#fff!important;border:1px solid #E3C6CA!important;break-inside:avoid;page-break-inside:avoid}
   .view-head{margin-bottom:14px}
   .view-title{color:#141414!important;font-size:22px}
   .view-title .hl{color:#9E0B1E!important}

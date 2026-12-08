@@ -276,6 +276,8 @@ function clampUnit() {
 const state = {
   user: null,
   options: null,
+  cafe: { meetings: [], people: [] },
+  cafeMonth: null,
   unit: 'all',
   view: 'dashboard',
   search: '', status: 'todos', ministry: 'todos', sort: 'name',
@@ -396,6 +398,12 @@ function applyState(data) {
   users = (Array.isArray(data.users) ? data.users : []).map(u => ({ ...u }));
   replaceMembers(data.members);
   state.options = normalizeOptions(data.options);
+  state.cafe = {
+    meetings: Array.isArray(data.cafe?.meetings)
+      ? data.cafe.meetings.map(m => ({ id: m.id, date: m.date, createdAt: m.createdAt || '' })) : [],
+    people: Array.isArray(data.cafe?.people)
+      ? data.cafe.people.map(p => ({ id: p.id, meetingId: p.meetingId, name: p.name, attended: p.attended || '', member: p.member || '', createdAt: p.createdAt || '' })) : []
+  };
   clampUnit();
 }
 
@@ -480,12 +488,14 @@ function renderAll() {
   $('#nav-count').textContent = unitMembers().length;
   $('#view-dashboard').hidden = state.view !== 'dashboard';
   $('#view-members').hidden = state.view !== 'members';
+  $('#view-cafe').hidden = state.view !== 'cafe';
   $('#view-birthdays').hidden = state.view !== 'birthdays';
   $('#view-whatsapp').hidden = state.view !== 'whatsapp';
   $('#view-report').hidden = state.view !== 'report';
   $('#view-admins').hidden = state.view !== 'admins';
   if (state.view === 'dashboard') renderDashboard();
   else if (state.view === 'members') renderMembers();
+  else if (state.view === 'cafe') renderCafe();
   else if (state.view === 'birthdays') renderBirthdays();
   else if (state.view === 'whatsapp') renderWhatsapp();
   else if (state.view === 'report') renderReport();
@@ -525,11 +535,11 @@ function renderDashboard() {
       <div class="hero-inner">
         <div class="hero-hello">A paz, ${esc(state.user.name.split(' ')[0])}!</div>
         <div class="hero-title">JUNTOS POR UM SERVIR <span style="color:var(--red-hot)">AINDA MAIS FORTE</span></div>
-        <div class="hero-sub">${esc(unitLabel(state.unit))} &nbsp•&nbsp; <b>${list.length}</b> membros cadastrados &nbsp•&nbsp; <b>${bdayMonth}</b> aniversariantes em ${MONTHS[now.getMonth()]}</div>
+        <div class="hero-sub">${esc(unitLabel(state.unit))} &nbsp•&nbsp; <b>${list.length}</b> visitantes cadastrados &nbsp•&nbsp; <b>${bdayMonth}</b> aniversariantes em ${MONTHS[now.getMonth()]}</div>
       </div>
     </div>
     <div class="stats">
-      ${statCard('Total de membros', list.length, 'var(--red-hot)', '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>', `em <b>${esc(unitLabel(state.unit).toLowerCase())}</b>`)}
+      ${statCard('Total de visitantes', list.length, 'var(--red-hot)', '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>', `em <b>${esc(unitLabel(state.unit).toLowerCase())}</b>`)}
       ${statCard('Membros ativos', ativos, 'var(--success)', '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>', 'servindo e congregando')}
       ${statCard('Em integração', integracao, 'var(--warning)', '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>', 'no curso de novos membros')}
       ${statCard('Novos em ' + MONTHS_SHORT[now.getMonth()], novos, 'var(--info)', '<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>', 'chegaram este mês')}
@@ -545,7 +555,7 @@ function renderDashboard() {
             <span class="min-bar-label">${esc(ministryInfo(x.k).label)}</span>
             <div class="min-bar-track"><div class="min-bar-fill" style="--mc:${ministryInfo(x.k).color}" data-w="${(x.n / maxMin * 100).toFixed(1)}"></div></div>
             <span class="min-bar-num">${x.n}</span>
-          </div>`).join('') : '<p class="empty-note">Nenhum membro nesta unidade ainda.</p>'}
+          </div>`).join('') : '<p class="empty-note">Nenhum visitante cadastrado ainda.</p>'}
         <div class="unit-split">
           ${myUnits().map(u => {
             const n = members.filter(m => m.unit === u).length;
@@ -581,7 +591,7 @@ function renderDashboard() {
           <div class="panel-title">
             <svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
             Chegadas recentes
-            <button class="panel-link" data-goto="members" type="button">ver membros →</button>
+            <button class="panel-link" data-goto="members" type="button">ver visitantes →</button>
           </div>
           <div class="mini-list">
             ${recent.map(m => `<div class="mini-row" data-open="${m.id}">
@@ -595,7 +605,7 @@ function renderDashboard() {
           <div class="panel-title">
             <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
             Peniel &amp; servir
-            <button class="panel-link" data-goto="members" type="button">ver membros →</button>
+            <button class="panel-link" data-goto="members" type="button">ver visitantes →</button>
           </div>
           <div class="stat-mini">
             <div class="peniel-num"><b>${penielCount}</b><span>ativos fizeram o Peniel</span></div>
@@ -632,6 +642,10 @@ function renderDashboard() {
 }
 
 /* ═════════ Render: relatório mensal (administradores) ═════════ */
+function todayIsoLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 function monthKeyOf(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
 function shiftMonthKey(key, delta) {
   const [y, m] = key.split('-').map(Number);
@@ -724,7 +738,7 @@ function renderReport() {
       </div>
     </div>
     <div class="stats">
-      ${statCard('Cadastros em ' + MONTHS_SHORT[sm - 1], fresh.length, 'var(--red-hot)', SVG_PLUS, `novos membros em ${monthName}`)}
+      ${statCard('Cadastros em ' + MONTHS_SHORT[sm - 1], fresh.length, 'var(--red-hot)', SVG_PLUS, `novos visitantes em ${monthName}`)}
       ${statCard('Batizados nas águas', baptizedN, 'var(--success)', SVG_HEART, 'entre os novos do mês')}
       ${statCard('Fizeram o Peniel', penielN, 'var(--warning)', SVG_PENIEL, 'entre os novos do mês')}
       ${statCard('Querem servir', serveN, 'var(--info)', SVG_HEART, 'entre os novos do mês')}
@@ -745,7 +759,7 @@ function renderReport() {
           </button>`;
         }).join('')}
       </div>
-      <p class="report-hint">Toque em um mês do gráfico para ver os detalhes. ${arrived.length ? `<b>${arrived.length}</b> membro(s) com data de entrada em ${MONTHS[sm - 1]}.` : ''}</p>
+      <p class="report-hint">Toque em um mês do gráfico para ver os detalhes. ${arrived.length ? `<b>${arrived.length}</b> visitante(s) com data de entrada em ${MONTHS[sm - 1]}.` : ''}</p>
     </div>
     <div class="dash-grid">
       <div class="panel">
@@ -784,7 +798,7 @@ function renderReport() {
       </div>
     </div>
     <div class="panel" style="margin-top:16px">
-      <div class="panel-title">${SVG_PERSON} Novos membros de ${monthName}
+      <div class="panel-title">${SVG_PERSON} Novos visitantes de ${monthName}
         <span class="panel-link" style="cursor:default">${fresh.length} cadastro${fresh.length === 1 ? '' : 's'}</span>
       </div>
       <div class="mini-list">
@@ -830,7 +844,7 @@ function exportReport() {
   const resumoRows = [
     ['Mês', monthName],
     ['Unidade', unitName],
-    ['Total de membros na unidade', list.length],
+    ['Visitantes na unidade', list.length],
     ['Novos cadastros no mês', fresh.length],
     ['Chegadas (data de entrada) no mês', arrived.length],
     ['Batizados nas águas (novos do mês)', baptizedN],
@@ -882,7 +896,7 @@ function exportReport() {
 
   const sheets = [
     { name: 'Resumo do mês', title: 'AMI INTEGRAÇÃO · RELATÓRIO MENSAL', subtitle, cols: resumoCols, rows: resumoRows, centerCols: [1], emptyNote: 'Sem dados neste mês.' },
-    { name: 'Novos membros', title: 'AMI INTEGRAÇÃO · NOVOS MEMBROS DO MÊS', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 4, 5, 7, 8, 9, 10], emptyNote: 'Nenhum membro cadastrado neste mês.' },
+    { name: 'Novos visitantes', title: 'AMI INTEGRAÇÃO · NOVOS VISITANTES DO MÊS', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 4, 5, 7, 8, 9, 10], emptyNote: 'Nenhum visitante cadastrado neste mês.' },
     { name: 'Aniversariantes', title: 'AMI INTEGRAÇÃO · ANIVERSARIANTES DO MÊS', subtitle, cols: bCols, rows: bRows, centerCols: [2, 3], emptyNote: 'Nenhum aniversariante neste mês.' },
     { name: 'Acessos', title: 'AMI INTEGRAÇÃO · ACESSOS CRIADOS NO MÊS', subtitle, cols: aCols, rows: aRows, centerCols: [4], emptyNote: 'Nenhum acesso criado neste mês.' }
   ];
@@ -910,12 +924,307 @@ function printReport() {
   setTimeout(done, 1000);
 }
 
+/* ═════════ Render: Café de Boas-Vindas ═════════ */
+const CAFE_ATTEND = { '': '—', sim: 'Participou', nao: 'Não participou' };
+const CAFE_MEMBER = { '': '—', sim: 'Tornou-se membro', nao: 'Não se tornou membro' };
+
+function cafeDateLabel(date) {
+  const d = parseDate(date);
+  if (!d) return date;
+  const wd = d.toLocaleDateString('pt-BR', { weekday: 'long' });
+  return `${wd.charAt(0).toUpperCase() + wd.slice(1)}, ${fmtDate(date)}`;
+}
+function cafeMonths() {
+  const current = monthKeyOf(new Date());
+  const months = [];
+  for (let i = 11; i >= 0; i--) months.push(shiftMonthKey(current, -i));
+  if (!months.includes(state.cafeMonth)) state.cafeMonth = current;
+  return months;
+}
+function cafeMeetingList() {
+  return [...state.cafe.meetings].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+}
+function cafePeopleOf(meetingId) {
+  return state.cafe.people
+    .filter(p => p.meetingId === meetingId)
+    .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.name.localeCompare(b.name, 'pt-BR'));
+}
+function cafeMonthData() {
+  const key = cafeMonths().includes(state.cafeMonth) ? state.cafeMonth : monthKeyOf(new Date());
+  const meetings = cafeMeetingList().filter(m => (m.date || '').slice(0, 7) === key);
+  const ids = new Set(meetings.map(m => m.id));
+  const people = state.cafe.people.filter(p => ids.has(p.meetingId));
+  return {
+    key, meetings, people,
+    registered: people.length,
+    attended: people.filter(p => p.attended === 'sim').length,
+    missed: people.filter(p => p.attended === 'nao').length,
+    became: people.filter(p => p.member === 'sim').length,
+    pending: people.filter(p => p.member !== 'sim').length
+  };
+}
+function cafeMonthName(key) {
+  const [y, m] = String(key).split('-').map(Number);
+  return `${MONTHS[m - 1]} de ${y}`;
+}
+function cafePersonRow(p) {
+  const opt = (map, value) => Object.entries(map)
+    .map(([k, label]) => `<option value="${k}" ${value === k ? 'selected' : ''}>${label}</option>`).join('');
+  return `<div class="cafe-person">
+    <span class="cp-name">${esc(p.name)}</span>
+    <select data-cafe-attended="${esc(p.id)}" aria-label="Presença de ${esc(p.name)}">${opt(CAFE_ATTEND, p.attended)}</select>
+    <select data-cafe-member="${esc(p.id)}" aria-label="Membresia de ${esc(p.name)}">${opt(CAFE_MEMBER, p.member)}</select>
+    <button class="icon-btn del cafe-del" type="button" data-action="cafe-del-person" data-id="${esc(p.id)}" title="Remover participante" aria-label="Remover ${esc(p.name)}">
+      <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+    </button>
+  </div>`;
+}
+function cafeMeetingCard(meeting) {
+  const people = cafePeopleOf(meeting.id);
+  const attended = people.filter(p => p.attended === 'sim').length;
+  return `<div class="cafe-meeting">
+    <div class="cafe-meeting-head">
+      <div><b>${esc(cafeDateLabel(meeting.date))}</b>
+        <span>${people.length} pessoa${people.length === 1 ? '' : 's'}${attended ? ` · ${attended} participou${attended > 1 ? 'aram' : ''}` : ''}</span></div>
+      <button class="icon-btn del cafe-del" type="button" data-action="cafe-del-meeting" data-id="${esc(meeting.id)}" title="Excluir encontro" aria-label="Excluir encontro de ${esc(fmtDate(meeting.date))}">
+        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      </button>
+    </div>
+    <div class="cafe-add">
+      <input type="text" maxlength="80" placeholder="Nome do participante" autocomplete="off"
+        data-cafe-name data-cafe-meeting="${esc(meeting.id)}" aria-label="Nome do participante deste encontro">
+      <button class="btn btn-ghost btn-sm" type="button" data-action="cafe-add-person" data-id="${esc(meeting.id)}">Adicionar</button>
+    </div>
+    ${people.length ? people.map(cafePersonRow).join('') : '<p class="cafe-empty">Nenhum participante cadastrado neste encontro.</p>'}
+  </div>`;
+}
+function renderCafe() {
+  const months = cafeMonths();
+  const { key, meetings, registered, attended, missed, became, pending } = cafeMonthData();
+  const monthName = cafeMonthName(key);
+  const todayIso = todayIsoLocal();
+  const stat = (label, value, color) => `
+    <div class="cafe-stat" style="--cs:${color}">
+      <span>${label}</span><b>${value}</b>
+    </div>`;
+  $('#view-cafe').innerHTML = `
+    <div class="view-head">
+      <h1 class="view-title">CAFÉ DE BOAS-VINDAS <span class="hl">· INTEGRAÇÃO</span>
+        <small>Organize os encontros, registre os participantes e acompanhe quem avança para a membresia.</small>
+      </h1>
+      <div class="report-actions cafe-tools">
+        <button class="btn btn-ghost" data-action="export-cafe" type="button" title="Baixar o relatório do Café em Excel (.xlsx)">
+          <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Exportar Excel
+        </button>
+        <button class="btn btn-primary" data-action="print-cafe" type="button" title="Imprimir ou salvar em PDF">
+          <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+          Imprimir / PDF
+        </button>
+      </div>
+    </div>
+    <div class="month-strip cafe-month-strip">
+      ${months.map(k => {
+        const [y, mo] = k.split('-').map(Number);
+        const n = state.cafe.meetings.filter(m => (m.date || '').slice(0, 7) === k).length;
+        return `<button class="month-btn ${k === key ? 'active' : ''}" data-cafemonth="${k}" type="button">${MONTHS_SHORT[mo - 1]}${mo === 1 ? '/' + String(y).slice(2) : ''}<span class="mb-count">${n}</span></button>`;
+      }).join('')}
+    </div>
+    <div class="cafe-new panel">
+      <div class="panel-title">${SVG_PLUS} Novo encontro
+        <span class="panel-link" style="cursor:default">${monthName}</span>
+      </div>
+      <div class="cafe-new-row">
+        <label>Data do encontro
+          <input type="date" id="cafe-date" value="${todayIso}">
+        </label>
+        <button class="btn btn-primary" data-action="cafe-add-meeting" type="button">${SVG_PLUS} Criar encontro</button>
+      </div>
+    </div>
+    <div class="cafe-stats">
+      ${stat('Encontros no mês', meetings.length, 'var(--red-hot)')}
+      ${stat('Pessoas cadastradas', registered, 'var(--info)')}
+      ${stat('Participaram', attended, 'var(--success)')}
+      ${stat('Não compareceram', missed, 'var(--danger)')}
+      ${stat('Tornaram-se membros', became, 'var(--warning)')}
+      ${stat('Ainda não são membros', pending, 'var(--muted)')}
+    </div>
+    <div class="panel cafe-panel">
+      <div class="panel-title">${SVG_CHART} Encontros de ${monthName}
+        <span class="panel-link" style="cursor:default">${meetings.length} encontro${meetings.length === 1 ? '' : 's'}</span>
+      </div>
+      ${meetings.length ? meetings.map(cafeMeetingCard).join('') : `
+        <div class="empty-state cafe-empty-state">
+          <div class="empty-heart"><svg viewBox="0 0 24 24"><path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.89 2-2V5c0-1.11-.89-2-2-2zm0 5h-2V5h2v3zM2 21h18v-2H2v2z"/></svg></div>
+          <h3>Nenhum encontro em ${monthName}</h3>
+          <p>Escolha a data acima e clique em “Criar encontro” para começar.</p>
+        </div>`}
+    </div>`;
+}
+
+async function cafeAddMeeting() {
+  const input = $('#cafe-date');
+  const date = input ? input.value : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    toast('Escolha a data do encontro.', { type: 'danger' });
+    return;
+  }
+  if (state.cafe.meetings.some(m => m.date === date)) {
+    toast('Já existe um encontro nessa data.', { type: 'danger' });
+    return;
+  }
+  try {
+    const data = await API.call('/api/cafe/meeting', { meeting: { id: uid(), date } });
+    state.cafe.meetings.push(data.meeting);
+    state.cafeMonth = date.slice(0, 7);
+    renderCafe();
+    toast(`Encontro de ${fmtDate(date)} criado.`);
+  } catch (err) {
+    toast(err.code === 'date_taken' ? 'Já existe um encontro nessa data.' : 'Não foi possível criar o encontro agora. Tente novamente.', { type: 'danger' });
+  }
+}
+
+async function cafeDeleteMeeting(id) {
+  const meeting = state.cafe.meetings.find(m => m.id === id);
+  if (!meeting) return;
+  if (!window.confirm(`Excluir o encontro de ${fmtDate(meeting.date)} e todos os participantes?`)) return;
+  const prevMeetings = state.cafe.meetings;
+  const prevPeople = state.cafe.people;
+  state.cafe.meetings = prevMeetings.filter(m => m.id !== id);
+  state.cafe.people = prevPeople.filter(p => p.meetingId !== id);
+  renderCafe();
+  try {
+    await API.call('/api/cafe/meeting/delete', { ids: [id] });
+    toast('Encontro excluído.');
+  } catch (err) {
+    state.cafe.meetings = prevMeetings;
+    state.cafe.people = prevPeople;
+    renderCafe();
+    toast('Não foi possível excluir o encontro. Verifique a conexão e tente novamente.', { type: 'danger' });
+  }
+}
+
+async function cafeAddPerson(meetingId) {
+  const input = $(`[data-cafe-name][data-cafe-meeting="${meetingId}"]`);
+  const name = input ? input.value.trim() : '';
+  if (!name) { if (input) input.focus(); return; }
+  const person = { id: uid(), meetingId, name, attended: '', member: '', createdAt: new Date().toISOString() };
+  state.cafe.people.push(person);
+  renderCafe();
+  try {
+    const data = await API.call('/api/cafe/person', { person });
+    const saved = state.cafe.people.find(p => p.id === person.id);
+    if (saved && data.person) Object.assign(saved, data.person);
+  } catch (err) {
+    state.cafe.people = state.cafe.people.filter(p => p.id !== person.id);
+    renderCafe();
+    toast('Não foi possível adicionar o participante agora. Tente novamente.', { type: 'danger' });
+  }
+}
+
+async function cafeUpdatePerson(id, patch) {
+  const person = state.cafe.people.find(p => p.id === id);
+  if (!person) return;
+  const before = { attended: person.attended, member: person.member };
+  Object.assign(person, patch);
+  renderCafe();
+  try {
+    await API.call('/api/cafe/person', { person: { id: person.id, meetingId: person.meetingId, name: person.name, attended: person.attended, member: person.member } });
+  } catch (err) {
+    Object.assign(person, before);
+    renderCafe();
+    toast('Não foi possível atualizar este participante. Verifique a conexão e tente novamente.', { type: 'danger' });
+  }
+}
+
+async function cafeDeletePerson(id) {
+  const prev = state.cafe.people;
+  state.cafe.people = prev.filter(p => p.id !== id);
+  renderCafe();
+  try {
+    await API.call('/api/cafe/person/delete', { ids: [id] });
+  } catch (err) {
+    state.cafe.people = prev;
+    renderCafe();
+    toast('Não foi possível remover o participante. Tente novamente.', { type: 'danger' });
+  }
+}
+
+function cafeMonthRows(key) {
+  const meetings = cafeMeetingList().filter(m => (m.date || '').slice(0, 7) === key);
+  const ids = new Set(meetings.map(m => m.id));
+  const people = state.cafe.people.filter(p => ids.has(p.meetingId));
+  return {
+    meetings,
+    rows: meetings.flatMap(m => cafePeopleOf(m.id).map(p => [
+      fmtDate(m.date), p.name, CAFE_ATTEND[p.attended] || '—', CAFE_MEMBER[p.member] || '—'
+    ])),
+    registered: people.length,
+    attended: people.filter(p => p.attended === 'sim').length,
+    missed: people.filter(p => p.attended === 'nao').length,
+    became: people.filter(p => p.member === 'sim').length,
+    pending: people.filter(p => p.member !== 'sim').length
+  };
+}
+
+function exportCafe() {
+  const key = state.cafeMonth || monthKeyOf(new Date());
+  const { meetings, rows, registered, attended, missed, became, pending } = cafeMonthRows(key);
+  const monthName = cafeMonthName(key);
+  const stamp = new Date().toISOString().slice(0, 10);
+  const subtitle = `Café de Boas-Vindas · ${monthName} · gerado em ${fmtDate(stamp)}`;
+  const sCols = [{ label: 'Indicador', width: 46 }, { label: 'Valor', width: 20 }];
+  const sRows = [
+    ['Mês', monthName],
+    ['Encontros realizados', meetings.length],
+    ['Pessoas cadastradas', registered],
+    ['Participaram', attended],
+    ['Não compareceram', missed],
+    ['Tornaram-se membros', became],
+    ['Ainda não são membros', pending],
+    [],
+    ['Datas dos encontros', ''],
+    ...meetings.map(m => [fmtDate(m.date), cafePeopleOf(m.id).length])
+  ];
+  const pCols = [
+    { label: 'Encontro', width: 16 }, { label: 'Nome', width: 36 },
+    { label: 'Participou', width: 18 }, { label: 'Membresia', width: 26 }
+  ];
+  const sheets = [
+    { name: 'Resumo do mês', title: 'AMI INTEGRAÇÃO · CAFÉ DE BOAS-VINDAS', subtitle, cols: sCols, rows: sRows, centerCols: [1], emptyNote: 'Sem encontros neste mês.' },
+    { name: 'Participantes', title: 'AMI INTEGRAÇÃO · PARTICIPANTES DO CAFÉ', subtitle, cols: pCols, rows, centerCols: [0, 2, 3], emptyNote: 'Nenhum participante cadastrado neste mês.' }
+  ];
+  const blob = new Blob([xlsxBuild(sheets)], { type: XLSX_MIME });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ami-cafe-${key}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`Relatório do Café de ${monthName} exportado em Excel (.xlsx).`);
+}
+
+function printCafe() {
+  const key = state.cafeMonth || monthKeyOf(new Date());
+  const monthName = cafeMonthName(key);
+  const prev = document.title;
+  document.body.classList.add('printing-cafe');
+  document.title = `AMI Integração · Café de Boas-Vindas ${monthName}`;
+  const done = () => {
+    document.body.classList.remove('printing-cafe');
+    document.title = prev;
+    window.removeEventListener('afterprint', done);
+  };
+  window.addEventListener('afterprint', done);
+  window.print();
+  setTimeout(done, 1000);
+}
+
 /* ═════════ Render: membros ═════════ */
 function renderMembers() {
   const minOptions = ministryList().map(m => `<option value="${m.key}" ${state.ministry === m.key ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
   $('#view-members').innerHTML = `
     <div class="view-head">
-      <h1 class="view-title">MEMBROS <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
+      <h1 class="view-title">VISITANTES <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
         <small>Cadastre, acompanhe e cuide de cada pessoa que Deus trouxe.</small>
       </h1>
       <button class="btn btn-ghost" data-action="export" type="button" title="Baixar planilha Excel formatada (.xlsx)">
@@ -959,7 +1268,7 @@ function renderMembers() {
       </div>
       <button class="btn btn-primary" data-action="new-member" type="button">
         <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-        Novo membro
+        Novo visitante
       </button>
     </div>
     <div id="bulkbar-zone"></div>
@@ -974,7 +1283,7 @@ function updateMemberList() {
   const visibleIds = new Set(list.map(m => m.id));
   state.selected = new Set([...state.selected].filter(id => visibleIds.has(id)));
 
-  $('#result-meta').innerHTML = `Exibindo <b>${list.length}</b> de <b>${total}</b> membros${state.search || state.status !== 'todos' || state.ministry !== 'todos' ? ' · filtros ativos' : ''}`;
+  $('#result-meta').innerHTML = `Exibindo <b>${list.length}</b> de <b>${total}</b> visitantes${state.search || state.status !== 'todos' || state.ministry !== 'todos' ? ' · filtros ativos' : ''}`;
 
   const sel = state.selected;
   $('#bulkbar-zone').innerHTML = sel.size ? `
@@ -1003,9 +1312,9 @@ function updateMemberList() {
     $('#member-list-wrap').innerHTML = `
       <div class="empty-state">
         <div class="empty-heart"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
-        <h3>${total ? 'Nenhum membro encontrado' : 'Nenhum membro nesta unidade ainda'}</h3>
-        <p>${total ? 'Ajuste a busca ou os filtros para encontrar quem você procura.' : 'Que alegria começar! Cadastre o primeiro membro desta unidade.'}</p>
-        ${total ? '<button class="btn btn-ghost" data-action="reset-filters" type="button">Limpar filtros</button>' : '<button class="btn btn-primary" data-action="new-member" type="button">Cadastrar primeiro membro</button>'}
+        <h3>${total ? 'Nenhum visitante encontrado' : 'Nenhum visitante cadastrado ainda'}</h3>
+        <p>${total ? 'Ajuste a busca ou os filtros para encontrar quem você procura.' : 'Que alegria começar! Cadastre o primeiro visitante desta unidade.'}</p>
+        ${total ? '<button class="btn btn-ghost" data-action="reset-filters" type="button">Limpar filtros</button>' : '<button class="btn btn-primary" data-action="new-member" type="button">Cadastrar primeiro visitante</button>'}
       </div>`;
     return;
   }
@@ -1050,7 +1359,7 @@ function renderBirthdays() {
   $('#view-birthdays').innerHTML = `
     <div class="view-head">
       <h1 class="view-title">ANIVERSARIANTES <span class="hl">· ${MONTHS[state.bmonth].toUpperCase()}</span>
-        <small>Membros — ${esc(unitLabel(state.unit))}.</small>
+        <small>Visitantes — ${esc(unitLabel(state.unit))}.</small>
       </h1>
     </div>
     <div class="month-strip">
@@ -1075,8 +1384,8 @@ function renderBirthdays() {
     <div class="empty-state">
       <div class="empty-heart"><svg viewBox="0 0 24 24"><path d="M12 6c1.11 0 2-.9 2-2 0-.38-.1-.73-.29-1.03L12 0l-1.71 2.97c-.19.3-.29.65-.29 1.03 0 1.1.9 2 2 2zm6 3h-5V7h-2v2H6c-1.66 0-3 1.34-3 3v9h18v-9c0-1.66-1.34-3-3-3z"/></svg></div>
       <h3>Nenhum aniversariante em ${MONTHS[state.bmonth]}</h3>
-      <p>Cadastre as datas de nascimento dos membros para celebrar junto com eles.</p>
-      <button class="btn btn-primary" data-goto="members" type="button">Ir para membros</button>
+      <p>Cadastre as datas de nascimento dos visitantes para celebrar junto com eles.</p>
+      <button class="btn btn-primary" data-goto="members" type="button">Ir para visitantes</button>
     </div>`}`;
 }
 
@@ -1098,7 +1407,7 @@ function renderWhatsapp() {
   $('#view-whatsapp').innerHTML = `
     <div class="view-head">
       <h1 class="view-title">CONTATO <span class="hl">· WHATSAPP</span>
-        <small>Fale direto com cada membro — ${esc(unitLabel(state.unit).toLowerCase())}.</small>
+        <small>Fale direto com cada visitante — ${esc(unitLabel(state.unit).toLowerCase())}.</small>
       </h1>
     </div>
     <div class="wa-tools">
@@ -1122,13 +1431,13 @@ function renderWaGrid() {
   const list = waContacts();
   const total = allowedMembers().filter(m => state.unit === 'all' || m.unit === state.unit).length;
   const summary = $('#wa-summary');
-  if (summary) summary.innerHTML = `Mostrando <b>${list.length}</b> de <b>${total}</b> membros${state.unit === 'all' ? ' das suas unidades' : ''}. Toque em “WhatsApp” para abrir a conversa.`;
+  if (summary) summary.innerHTML = `Mostrando <b>${list.length}</b> de <b>${total}</b> visitantes${state.unit === 'all' ? ' das suas unidades' : ''}. Toque em “WhatsApp” para abrir a conversa.`;
   const grid = $('#wa-grid');
   if (!grid) return;
   if (!list.length) {
     grid.innerHTML = `<div class="empty-state wa-empty">
       <div class="empty-heart"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
-      <h3>Nenhum membro encontrado</h3>
+      <h3>Nenhum visitante encontrado</h3>
       <p>Ajuste a busca ou cadastre um telefone para iniciar uma conversa.</p>
     </div>`;
     return;
@@ -1213,21 +1522,15 @@ function openForm(id = null) {
   form.reset();
   $$('#member-form .field-err').forEach(e => e.classList.remove('show'));
   $$('#member-form input').forEach(i => i.classList.remove('invalid'));
-  $('#form-status').innerHTML = statusList().map(s => `<option value="${s.key}">${esc(s.label)}</option>`).join('');
-  $('#form-ministry').innerHTML = ministryList().map(m => `<option value="${m.key}">${esc(m.label)}</option>`).join('');
   form.elements.unit.innerHTML = myUnits().map(u => `<option value="${u}">${UNITS[u].label}</option>`).join('');
   const m = id ? members.find(x => x.id === id) : null;
-  $('#form-title').textContent = m ? 'Editar membro' : 'Novo membro';
-  $('#form-submit').textContent = m ? 'Salvar alterações' : 'Cadastrar membro';
+  $('#form-title').textContent = m ? 'Editar visitante' : 'Novo visitante';
+  $('#form-submit').textContent = m ? 'Salvar alterações' : 'Cadastrar visitante';
   if (m) {
-    for (const k of ['name','unit','status','ministry','birth','phone','email','joined','address','notes']) form.elements[k].value = m[k] || '';
-    form.elements.baptized.checked = !!m.baptized;
-    form.elements.peniel.checked = !!m.peniel;
-    form.elements.wantsWork.checked = !!m.wantsWork;
+    for (const k of ['name','unit','birth','phone','joined','address','notes']) form.elements[k].value = m[k] || '';
   } else {
     form.elements.unit.value = state.unit !== 'all' ? state.unit : myUnits()[0];
-    form.elements.ministry.value = 'nenhum';
-    form.elements.joined.value = new Date().toISOString().slice(0, 10);
+    form.elements.joined.value = todayIsoLocal();
   }
   $('#form-overlay').hidden = false;
   syncBodyLock();
@@ -1240,38 +1543,37 @@ function submitForm(e) {
   const form = $('#member-form');
   const val = k => form.elements[k].value.trim();
   let ok = true;
-  const nameErr = $('[data-err="name"]'), emailErr = $('[data-err="email"]');
-  nameErr.classList.remove('show'); emailErr.classList.remove('show');
-  form.elements.name.classList.remove('invalid'); form.elements.email.classList.remove('invalid');
+  const nameErr = $('[data-err="name"]');
+  nameErr.classList.remove('show');
+  form.elements.name.classList.remove('invalid');
   if (!val('name')) {
-    nameErr.textContent = 'Informe o nome do membro.'; nameErr.classList.add('show');
+    nameErr.textContent = 'Informe o nome do visitante.'; nameErr.classList.add('show');
     form.elements.name.classList.add('invalid'); ok = false;
-  }
-  if (val('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) {
-    emailErr.textContent = 'E-mail inválido.'; emailErr.classList.add('show');
-    form.elements.email.classList.add('invalid'); ok = false;
   }
   if (!ok) return;
   if (!myUnits().includes(form.elements.unit.value)) {
-    toast('Você só pode cadastrar membros nas unidades liberadas para o seu acesso.', { type: 'danger' });
+    toast('Você só pode cadastrar visitantes nas unidades liberadas para o seu acesso.', { type: 'danger' });
     return;
   }
 
+  const wasEditing = !!editingId;
+  const current = wasEditing ? members.find(x => x.id === editingId) : null;
   const data = {
-    name: val('name'), unit: form.elements.unit.value, status: form.elements.status.value,
-    ministry: form.elements.ministry.value, birth: form.elements.birth.value,
-    phone: val('phone'), email: val('email'), joined: form.elements.joined.value,
-    baptized: form.elements.baptized.checked, peniel: form.elements.peniel.checked,
-    wantsWork: form.elements.wantsWork.checked, address: val('address'), notes: val('notes')
+    name: val('name'), unit: form.elements.unit.value,
+    status: current ? current.status : 'visitante',
+    ministry: current ? (current.ministry || 'nenhum') : 'nenhum',
+    birth: form.elements.birth.value, phone: val('phone'),
+    email: current ? (current.email || '') : '',
+    joined: form.elements.joined.value,
+    baptized: !!current?.baptized, peniel: !!current?.peniel, wantsWork: !!current?.wantsWork,
+    address: val('address'), notes: val('notes')
   };
   let saved, prev = null;
-  const wasEditing = !!editingId;
   if (wasEditing) {
-    const m = members.find(x => x.id === editingId);
-    prev = { ...m };
-    Object.assign(m, data);
-    delete m.children; delete m.hasChildren;
-    saved = m;
+    prev = { ...current };
+    Object.assign(current, data);
+    delete current.children; delete current.hasChildren;
+    saved = current;
   } else {
     saved = { id: uid(), ...data, createdAt: new Date().toISOString() };
     members.push(saved);
@@ -1306,14 +1608,14 @@ function deleteMembers(ids) {
   state.selected.clear();
   if (drawerId && ids.includes(drawerId)) closeDrawer();
   renderAll();
-  const msg = removed.length === 1 ? `${removed[0].name} foi excluído(a).` : `${removed.length} membros excluídos.`;
+  const msg = removed.length === 1 ? `${removed[0].name} foi excluído(a).` : `${removed.length} visitantes excluídos.`;
   toast(msg, {
     type: 'danger',
     undo: () => {
       members = members.concat(removed);
       removed.forEach(m => syncMember(m));
       renderAll();
-      toast(removed.length === 1 ? `${removed[0].name.split(' ')[0]} restaurado(a).` : `${removed.length} membros restaurados.`);
+      toast(removed.length === 1 ? `${removed[0].name.split(' ')[0]} restaurado(a).` : `${removed.length} visitantes restaurados.`);
     }
   });
 }
@@ -1474,15 +1776,15 @@ function exportExcel() {
     m.address || '', m.notes || ''
   ]);
   const sheets = [
-    { name: 'Membros', title: `AMI INTEGRAÇÃO · ${unitLabel(state.unit).toUpperCase()}`, subtitle: `Cadastro de membros · Exportado em ${fmtDate(stamp)} · ${list.length} registro(s)${ftxt}`, cols: mCols, rows: mRows, centerCols: [1, 2, 4, 5, 7, 8, 9, 10] }
+    { name: 'Visitantes', title: `AMI INTEGRAÇÃO · ${unitLabel(state.unit).toUpperCase()}`, subtitle: `Cadastro de visitantes · Exportado em ${fmtDate(stamp)} · ${list.length} registro(s)${ftxt}`, cols: mCols, rows: mRows, centerCols: [1, 2, 4, 5, 7, 8, 9, 10] }
   ];
   const blob = new Blob([xlsxBuild(sheets)], { type: XLSX_MIME });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `ami-membros-${state.unit}-${stamp}.xlsx`;
+  a.download = `ami-visitantes-${state.unit}-${stamp}.xlsx`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`${list.length} membros exportados em Excel (.xlsx).`);
+  toast(`${list.length} visitantes exportados em Excel (.xlsx).`);
 }
 
 /* ═════════ Visões salvas ═════════ */
@@ -1608,7 +1910,7 @@ function renderUsers() {
               </label>
               <label class="span-2" ${geralMode ? 'hidden' : ''}>Nível de acesso
                 <select id="acc-role" ${isGeneral() ? '' : 'disabled'}>
-                  <option value="user">Usuário — cadastra e edita membros</option>
+                  <option value="user">Usuário — cadastra e edita visitantes</option>
                   <option value="admin">Administrador — também gerencia usuários</option>
                   ${isGeneral() ? '<option value="geral">Administrador geral — acesso total ao sistema</option>' : ''}
                 </select>
@@ -1640,15 +1942,15 @@ function renderUsers() {
         </div>
         <div class="panel">
           <div class="panel-title">${SVG_LOCK} Níveis de acesso</div>
-          <div class="perm-row"><span class="perm-ico role-geral">${SVG_CROWN}</span><div><b>Administrador geral</b><span>Acesso total: membros, exportações, todas as unidades e gestão de todos os usuários. Somente um administrador geral cria outros administradores gerais.</span></div></div>
-          <div class="perm-row"><span class="perm-ico role-admin">${SVG_SHIELD}</span><div><b>Administrador</b><span>Gerencia membros, exportações e usuários comuns nas unidades liberadas para ele. Pode ter acesso às duas unidades.</span></div></div>
-          <div class="perm-row"><span class="perm-ico role-user">${SVG_PERSON}</span><div><b>Usuário</b><span>Vê e cadastra membros apenas nas unidades liberadas pelo administrador. Não gerencia contas de acesso.</span></div></div>
+          <div class="perm-row"><span class="perm-ico role-geral">${SVG_CROWN}</span><div><b>Administrador geral</b><span>Acesso total: visitantes, exportações, todas as unidades e gestão de todos os usuários. Somente um administrador geral cria outros administradores gerais.</span></div></div>
+          <div class="perm-row"><span class="perm-ico role-admin">${SVG_SHIELD}</span><div><b>Administrador</b><span>Gerencia visitantes, exportações e usuários comuns nas unidades liberadas para ele. Pode ter acesso às duas unidades.</span></div></div>
+          <div class="perm-row"><span class="perm-ico role-user">${SVG_PERSON}</span><div><b>Usuário</b><span>Vê e cadastra visitantes apenas nas unidades liberadas pelo administrador. Não gerencia contas de acesso.</span></div></div>
         </div>
         <div class="panel">
           <div class="panel-title">${SVG_PENCIL} Opções do cadastro
             <span class="panel-link" style="cursor:default">Status e ministérios</span>
           </div>
-          <p class="admin-hint opt-hint">Edite os nomes e as cores que aparecem em “Cadastrar novo membro”. Opções usadas por algum membro não podem ser removidas.</p>
+          <p class="admin-hint opt-hint">Edite os nomes e as cores que aparecem nos filtros e relatórios. Opções usadas por algum visitante não podem ser removidas.</p>
           <div id="opt-panel"></div>
           <button class="btn btn-primary admin-submit" id="opt-save" type="button">Salvar opções</button>
         </div>
@@ -1691,11 +1993,11 @@ function optionRowsHTML(group) {
   return items.map(item => {
     const used = optionUsage(group, item.key);
     const locked = item.key === protectedKey || used > 0;
-    const reason = item.key === protectedKey ? 'Opção padrão do sistema' : used ? `Em uso por ${used} membro${used > 1 ? 's' : ''}` : 'Remover';
+    const reason = item.key === protectedKey ? 'Opção padrão do sistema' : used ? `Em uso por ${used} visitante${used > 1 ? 's' : ''}` : 'Remover';
     return `<div class="opt-row" data-opt-row="${esc(item.key)}">
       <input type="color" data-opt-color value="${esc(item.color)}" aria-label="Cor de ${esc(item.label)}">
       <input type="text" data-opt-label maxlength="40" value="${esc(item.label)}" aria-label="Nome de ${OPTION_GROUP_LABEL[group]}">
-      <span class="opt-use">${used ? `${used} membro${used > 1 ? 's' : ''}` : '—'}</span>
+      <span class="opt-use">${used ? `${used} visitante${used > 1 ? 's' : ''}` : '—'}</span>
       <button class="icon-btn del" type="button" data-opt-del="${group}" ${locked ? 'disabled' : ''} title="${esc(reason)}" aria-label="Remover ${esc(item.label)}">
         <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
       </button>
@@ -1772,7 +2074,7 @@ async function submitOptions() {
     toast('Opções do cadastro atualizadas.');
   } catch (err) {
     if (err.code === 'option_in_use') {
-      toast('Uma opção removida está em uso por membros. Altere esses membros antes de removê-la.', { type: 'danger' });
+      toast('Uma opção removida está em uso por visitantes. Altere esses visitantes antes de removê-la.', { type: 'danger' });
     } else if (err.code === 'forbidden') {
       toast('Seu acesso não permite editar as opções do cadastro.', { type: 'danger' });
     } else {
@@ -1940,6 +2242,9 @@ document.addEventListener('click', e => {
   const rmonthBtn = t.closest('[data-rmonth]');
   if (rmonthBtn) { state.reportMonth = rmonthBtn.dataset.rmonth; renderReport(); return; }
 
+  const cmBtn = t.closest('[data-cafemonth]');
+  if (cmBtn) { state.cafeMonth = cmBtn.dataset.cafemonth; renderCafe(); return; }
+
   const editBtn = t.closest('[data-edit]');
   if (editBtn) { e.stopPropagation(); openForm(editBtn.dataset.edit); return; }
 
@@ -2000,6 +2305,12 @@ document.addEventListener('click', e => {
 
   const action = t.closest('[data-action]')?.dataset.action;
   if (action === 'new-member') { openForm(); return; }
+  if (action === 'cafe-add-meeting') { cafeAddMeeting(); return; }
+  if (action === 'cafe-add-person') { cafeAddPerson(t.closest('[data-action]').dataset.id); return; }
+  if (action === 'cafe-del-meeting') { cafeDeleteMeeting(t.closest('[data-action]').dataset.id); return; }
+  if (action === 'cafe-del-person') { cafeDeletePerson(t.closest('[data-action]').dataset.id); return; }
+  if (action === 'export-cafe') { exportCafe(); return; }
+  if (action === 'print-cafe') { printCafe(); return; }
   if (action === 'export-report') { exportReport(); return; }
   if (action === 'print-report') { printReport(); return; }
   const tplBtn = t.closest('[data-tpl]');
@@ -2064,9 +2375,15 @@ document.addEventListener('change', e => {
     const moved = members.filter(m => ids.includes(m.id));
     state.selected.clear(); renderAll();
     Promise.all(moved.map(syncMember)).then(results => {
-      if (results.every(Boolean)) toast(`${ids.length} membro${ids.length > 1 ? 's' : ''} movido${ids.length > 1 ? 's' : ''} para ${UNITS[dest].label}.`);
+      if (results.every(Boolean)) toast(`${ids.length} visitante${ids.length > 1 ? 's' : ''} movido${ids.length > 1 ? 's' : ''} para ${UNITS[dest].label}.`);
       else refreshState(true);
     });
+  }
+  else if (t.dataset.cafeAttended !== undefined && t.dataset.cafeAttended) {
+    cafeUpdatePerson(t.dataset.cafeAttended, { attended: t.value });
+  }
+  else if (t.dataset.cafeMember !== undefined && t.dataset.cafeMember) {
+    cafeUpdatePerson(t.dataset.cafeMember, { member: t.value });
   }
   else if (t.id === 'bulk-status' && t.value) {
     const ids = [...state.selected];
@@ -2075,7 +2392,7 @@ document.addEventListener('change', e => {
     const changed = members.filter(m => ids.includes(m.id));
     state.selected.clear(); renderAll();
     Promise.all(changed.map(syncMember)).then(results => {
-      if (results.every(Boolean)) toast(`Status de ${ids.length} membro${ids.length > 1 ? 's' : ''} alterado para “${statusInfo(st).label}”.`);
+      if (results.every(Boolean)) toast(`Status de ${ids.length} visitante${ids.length > 1 ? 's' : ''} alterado para “${statusInfo(st).label}”.`);
       else refreshState(true);
     });
   }
@@ -2102,6 +2419,11 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('[data-cafe-name]')) {
+    e.preventDefault();
+    cafeAddPerson(e.target.dataset.cafeMeeting);
+    return;
+  }
   if (e.key !== 'Escape') return;
   if (!$('#saveview-pop').hidden) { $('#saveview-pop').hidden = true; return; }
   if ($('#savedviews-menu') && !$('#savedviews-menu').hidden) { $('#savedviews-menu').hidden = true; return; }

@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AMI Integração — Cadastro de Membros</title>
+<title>AMI Integração — Cadastro de Visitantes</title>
 <link rel="icon" type="image/png" href="assets/ami-logo.png">
 <link rel="apple-touch-icon" href="assets/ami-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@600;700&family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <div class="system-bg" aria-hidden="true"></div>
@@ -29,7 +29,7 @@
 
     <div class="login-card rise" style="--d:.4s">
       <div class="login-card-glow" aria-hidden="true"></div>
-      <h2>Cadastro de Membros</h2>
+      <h2>Cadastro de Visitantes</h2>
       <p class="login-units">
         <span class="unit-pill"><i class="dot dot-pacheco"></i>AMI Pacheco</span>
         <span class="unit-pill"><i class="dot dot-amendoeira"></i>AMI Amendoeira</span>
@@ -66,8 +66,12 @@
       </button>
       <button class="side-link" data-nav="members" type="button">
         <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-        <span>Membros</span>
+        <span>Visitantes</span>
         <em id="nav-count" class="nav-count">0</em>
+      </button>
+      <button class="side-link" data-nav="cafe" type="button">
+        <svg viewBox="0 0 24 24"><path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.89 2-2V5c0-1.11-.89-2-2-2zm0 5h-2V5h2v3zM2 21h18v-2H2v2z"/></svg>
+        <span class="lbl-long">Café de Boas-Vindas</span><span class="lbl-short">Café</span>
       </button>
       <button class="side-link" data-nav="birthdays" type="button">
         <svg viewBox="0 0 24 24"><path d="M12 6c1.11 0 2-.9 2-2 0-.38-.1-.73-.29-1.03L12 0l-1.71 2.97c-.19.3-.29.65-.29 1.03 0 1.1.9 2 2 2zm4.6 9.99l-1.07-1.07-1.08 1.07c-1.3 1.3-3.58 1.31-4.89 0l-1.07-1.07-1.09 1.07C6.75 16.64 5.88 17 4.96 17c-.73 0-1.4-.23-1.96-.61V21c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-4.61c-.56.38-1.23.61-1.96.61-.92 0-1.79-.36-2.44-1.01zM18 9h-5V7h-2v2H6c-1.66 0-3 1.34-3 3v1.54c0 1.08.88 1.96 1.96 1.96.52 0 1.02-.2 1.38-.57l2.14-2.13 2.13 2.13c.74.74 2.03.74 2.77 0l2.14-2.13 2.13 2.13c.37.37.86.57 1.38.57 1.08 0 1.96-.88 1.96-1.96V12c.01-1.66-1.33-3-2.99-3z"/></svg>
@@ -127,6 +131,7 @@
     <main id="main" class="main">
       <section id="view-dashboard" class="view"></section>
       <section id="view-members" class="view" hidden></section>
+      <section id="view-cafe" class="view" hidden></section>
       <section id="view-birthdays" class="view" hidden></section>
       <section id="view-whatsapp" class="view" hidden></section>
       <section id="view-report" class="view" hidden></section>
@@ -143,7 +148,7 @@
 <div id="form-overlay" class="modal-overlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title">
     <header class="modal-head">
-      <h2 id="form-title">Novo membro</h2>
+      <h2 id="form-title">Novo visitante</h2>
       <button id="form-close" class="icon-btn" type="button" aria-label="Fechar">✕</button>
     </header>
     <form id="member-form" class="member-form" novalidate>
@@ -159,11 +164,8 @@
             <option value="amendoeira">AMI Amendoeira</option>
           </select>
         </label>
-        <label>Status
-          <select name="status" id="form-status"></select>
-        </label>
-        <label>Ministério
-          <select name="ministry" id="form-ministry"></select>
+        <label>Data do cadastro
+          <input name="joined" type="date">
         </label>
         <label>Data de nascimento
           <input name="birth" type="date">
@@ -171,39 +173,17 @@
         <label>Telefone / WhatsApp
           <input name="phone" type="tel" placeholder="(21) 99999-9999" maxlength="20">
         </label>
-        <label>E-mail
-          <input name="email" type="email" placeholder="nome@email.com">
-          <em class="field-err" data-err="email"></em>
-        </label>
-        <label>Data de entrada
-          <input name="joined" type="date">
-        </label>
-        <label class="check-label">
-          <input name="baptized" type="checkbox">
-          <span class="check-box" aria-hidden="true"></span>
-          Batizado(a) nas águas
-        </label>
-        <label class="check-label">
-          <input name="peniel" type="checkbox">
-          <span class="check-box" aria-hidden="true"></span>
-          Fez o Peniel
-        </label>
-        <label class="check-label">
-          <input name="wantsWork" type="checkbox">
-          <span class="check-box" aria-hidden="true"></span>
-          Quer trabalhar na igreja
-        </label>
         <label class="span-2">Endereço / Bairro
           <input name="address" type="text" maxlength="120" placeholder="Ex.: Rua das Flores, 120 — Pacheco">
         </label>
-        <label class="span-2">Observações
-          <textarea name="notes" rows="3" maxlength="500" placeholder="Pedido de oração, célula, como chegou à igreja…"></textarea>
+        <label class="span-2">Vem de outro ministério?
+          <textarea name="notes" rows="2" maxlength="500" placeholder="Ex.: Ministério Paz e Vida — frequenta há 2 anos"></textarea>
         </label>
       </div>
       </div>
       <footer class="modal-foot">
         <button id="form-cancel" class="btn btn-ghost" type="button">Cancelar</button>
-        <button class="btn btn-primary" type="submit" id="form-submit">Cadastrar membro</button>
+        <button class="btn btn-primary" type="submit" id="form-submit">Cadastrar visitante</button>
       </footer>
     </form>
   </div>
@@ -221,6 +201,6 @@
 
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
