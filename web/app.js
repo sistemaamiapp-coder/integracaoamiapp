@@ -402,7 +402,10 @@ function applyState(data) {
     meetings: Array.isArray(data.cafe?.meetings)
       ? data.cafe.meetings.map(m => ({ id: m.id, date: m.date, createdAt: m.createdAt || '' })) : [],
     people: Array.isArray(data.cafe?.people)
-      ? data.cafe.people.map(p => ({ id: p.id, meetingId: p.meetingId, name: p.name, attended: p.attended || '', member: p.member || '', createdAt: p.createdAt || '' })) : []
+      ? data.cafe.people.map(p => ({
+          id: p.id, meetingId: p.meetingId, name: p.name, attended: p.attended || '', member: p.member || '', createdAt: p.createdAt || '',
+          baptized: p.baptized || '', baptismDate: p.baptismDate || '', peniel: p.peniel || '', serve: p.serve || ''
+        })) : []
   };
   clampUnit();
 }
@@ -488,6 +491,7 @@ function renderAll() {
   $('#nav-count').textContent = unitMembers().length;
   $('#view-dashboard').hidden = state.view !== 'dashboard';
   $('#view-members').hidden = state.view !== 'members';
+  $('#view-novos-membros').hidden = state.view !== 'novos-membros';
   $('#view-cafe').hidden = state.view !== 'cafe';
   $('#view-birthdays').hidden = state.view !== 'birthdays';
   $('#view-whatsapp').hidden = state.view !== 'whatsapp';
@@ -495,6 +499,7 @@ function renderAll() {
   $('#view-admins').hidden = state.view !== 'admins';
   if (state.view === 'dashboard') renderDashboard();
   else if (state.view === 'members') renderMembers();
+  else if (state.view === 'novos-membros') renderNovosMembros();
   else if (state.view === 'cafe') renderCafe();
   else if (state.view === 'birthdays') renderBirthdays();
   else if (state.view === 'whatsapp') renderWhatsapp();
@@ -684,9 +689,6 @@ function renderReport() {
   const { list, months, counts, selected, sm, sy, monthName, fresh, arrived, bdays, newAccess } = reportMonthData();
   const peak = Math.max(1, ...months.map(k => counts[k]));
   const yearTotal = months.reduce((n, k) => n + counts[k], 0);
-  const baptizedN = fresh.filter(m => m.baptized).length;
-  const penielN = fresh.filter(m => m.peniel).length;
-  const serveN = fresh.filter(m => m.wantsWork).length;
 
   const statCard = (label, value, color, icon, foot) => `
     <div class="stat" style="--sc:${color}">
@@ -737,11 +739,9 @@ function renderReport() {
         </button>
       </div>
     </div>
-    <div class="stats">
+    <div class="stats" style="grid-template-columns:repeat(2,1fr)">
       ${statCard('Cadastros em ' + MONTHS_SHORT[sm - 1], fresh.length, 'var(--red-hot)', SVG_PLUS, `novos visitantes em ${monthName}`)}
-      ${statCard('Batizados nas águas', baptizedN, 'var(--success)', SVG_HEART, 'entre os novos do mês')}
-      ${statCard('Fizeram o Peniel', penielN, 'var(--warning)', SVG_PENIEL, 'entre os novos do mês')}
-      ${statCard('Querem servir', serveN, 'var(--info)', SVG_HEART, 'entre os novos do mês')}
+      ${statCard('Visitantes na unidade', list.length, 'var(--info)', SVG_PERSON, `total de ${esc(unitLabel(state.unit))}`)}
     </div>
     <div class="panel report-panel">
       <div class="panel-title">${SVG_CHART} Cadastros por mês
@@ -833,9 +833,6 @@ function renderReport() {
 function exportReport() {
   const d = reportMonthData();
   const { list, months, counts, selected, monthName, fresh, arrived, bdays, newAccess } = d;
-  const baptizedN = fresh.filter(m => m.baptized).length;
-  const penielN = fresh.filter(m => m.peniel).length;
-  const serveN = fresh.filter(m => m.wantsWork).length;
   const unitName = unitLabel(state.unit);
   const stamp = new Date().toISOString().slice(0, 10);
   const subtitle = `Relatório mensal · ${unitName} · ${monthName} · gerado em ${fmtDate(stamp)}`;
@@ -847,9 +844,6 @@ function exportReport() {
     ['Visitantes na unidade', list.length],
     ['Novos cadastros no mês', fresh.length],
     ['Chegadas (data de entrada) no mês', arrived.length],
-    ['Batizados nas águas (novos do mês)', baptizedN],
-    ['Fizeram o Peniel (novos do mês)', penielN],
-    ['Querem servir (novos do mês)', serveN],
     ['Aniversariantes do mês', bdays.length],
     ['Acessos criados no mês', newAccess.length],
     [],
@@ -872,16 +866,15 @@ function exportReport() {
   const mCols = [
     { label: 'Nome', width: 34 }, { label: 'Unidade', width: 18 }, { label: 'Status', width: 16 },
     { label: 'Ministério', width: 18 }, { label: 'Nascimento', width: 14 }, { label: 'Telefone', width: 18 },
-    { label: 'E-mail', width: 30 }, { label: 'Batizado', width: 12 }, { label: 'Entrada', width: 14 },
-    { label: 'Peniel', width: 10 }, { label: 'Quer servir', width: 12 },
+    { label: 'E-mail', width: 30 }, { label: 'Entrada', width: 14 },
     { label: 'Endereço', width: 34 }, { label: 'Observações', width: 40 }
   ];
   const mRows = [...fresh]
     .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''))
     .map(m => [
       m.name, UNITS[m.unit].label, statusInfo(m.status).label, ministryInfo(m.ministry).label,
-      fmtDate(m.birth) === '—' ? '' : fmtDate(m.birth), m.phone || '', m.email || '', m.baptized ? 'Sim' : 'Não',
-      fmtDate(m.joined) === '—' ? '' : fmtDate(m.joined), m.peniel ? 'Sim' : 'Não', m.wantsWork ? 'Sim' : 'Não',
+      fmtDate(m.birth) === '—' ? '' : fmtDate(m.birth), m.phone || '', m.email || '',
+      fmtDate(m.joined) === '—' ? '' : fmtDate(m.joined),
       m.address || '', m.notes || ''
     ]);
 
@@ -896,7 +889,7 @@ function exportReport() {
 
   const sheets = [
     { name: 'Resumo do mês', title: 'AMI INTEGRAÇÃO · RELATÓRIO MENSAL', subtitle, cols: resumoCols, rows: resumoRows, centerCols: [1], emptyNote: 'Sem dados neste mês.' },
-    { name: 'Novos visitantes', title: 'AMI INTEGRAÇÃO · NOVOS VISITANTES DO MÊS', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 4, 5, 7, 8, 9, 10], emptyNote: 'Nenhum visitante cadastrado neste mês.' },
+    { name: 'Novos visitantes', title: 'AMI INTEGRAÇÃO · NOVOS VISITANTES DO MÊS', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 4, 5, 7], emptyNote: 'Nenhum visitante cadastrado neste mês.' },
     { name: 'Aniversariantes', title: 'AMI INTEGRAÇÃO · ANIVERSARIANTES DO MÊS', subtitle, cols: bCols, rows: bRows, centerCols: [2, 3], emptyNote: 'Nenhum aniversariante neste mês.' },
     { name: 'Acessos', title: 'AMI INTEGRAÇÃO · ACESSOS CRIADOS NO MÊS', subtitle, cols: aCols, rows: aRows, centerCols: [4], emptyNote: 'Nenhum acesso criado neste mês.' }
   ];
@@ -924,9 +917,128 @@ function printReport() {
   setTimeout(done, 1000);
 }
 
+/* ═════════ Render: novos membros ═════════ */
+const MEMBER_STATUSES = ['ativo', 'integracao'];
+function memberList() {
+  return unitMembers().filter(m => MEMBER_STATUSES.includes(m.status));
+}
+function penielBadge(m) {
+  const on = !!m.peniel;
+  return `<span class="badge" style="background:${hexAlpha(on ? '#2ECC71' : '#FFB020', 0.13)};color:${on ? '#2ECC71' : '#FFB020'}">${on ? 'Fez o Peniel' : 'Ainda não fez'}</span>`;
+}
+function novosMembrosData() {
+  const list = memberList();
+  const done = list.filter(m => m.peniel).length;
+  return { list, done, pending: list.length - done };
+}
+function renderNovosMembros() {
+  const { list, done, pending } = novosMembrosData();
+  const stat = (label, value, color) => `
+    <div class="stat" style="--sc:${color}">
+      <div class="stat-label">${label}</div>
+      <div class="stat-value" data-count="${value}">0</div>
+    </div>`;
+  $('#view-novos-membros').innerHTML = `
+    <div class="view-head">
+      <h1 class="view-title">NOVOS MEMBROS <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
+        <small>Pessoas ativas e em integração, com o acompanhamento de quem já fez o Peniel.</small>
+      </h1>
+      <div class="report-actions">
+        <button class="btn btn-ghost" data-action="export-novos-membros" type="button" title="Baixar planilha Excel (.xlsx)">
+          <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Exportar Excel
+        </button>
+        <button class="btn btn-primary" data-action="print-novos-membros" type="button" title="Imprimir ou salvar em PDF">
+          <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+          Imprimir / PDF
+        </button>
+      </div>
+    </div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      ${stat('Novos membros', list.length, 'var(--info)')}
+      ${stat('Fizeram o Peniel', done, 'var(--success)')}
+      ${stat('Ainda não fizeram', pending, 'var(--warning)')}
+    </div>
+    <div class="panel">
+      <div class="panel-title">${SVG_PERSON} Lista de novos membros
+        <span class="panel-link" style="cursor:default">${list.length} pessoa${list.length === 1 ? '' : 's'}</span>
+      </div>
+      <div class="mini-list">
+        ${list.length ? [...list].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(m => `
+          <div class="mini-row" data-open="${esc(m.id)}">
+            ${avatarHTML(m.name, 'avatar-sm')}
+            <div class="mini-info"><b><span class="mi-name">${esc(m.name)}</span></b><span>${UNITS[m.unit].label}${m.joined ? ` · entrou em ${fmtDate(m.joined)}` : ''}</span></div>
+            ${statusBadge(m.status)}
+            ${penielBadge(m)}
+          </div>`).join('') : '<p class="empty-note">Nenhum membro ativo ou em integração nesta unidade.</p>'}
+      </div>
+    </div>`;
+  $$('#view-novos-membros .stat-value').forEach(el => {
+    const target = +el.dataset.count;
+    el.textContent = target;
+  });
+}
+
+function exportNovosMembros() {
+  const { list, done, pending } = novosMembrosData();
+  const unitName = unitLabel(state.unit);
+  const stamp = new Date().toISOString().slice(0, 10);
+  const subtitle = `Novos membros · ${unitName} · gerado em ${fmtDate(stamp)}`;
+  const sCols = [{ label: 'Indicador', width: 46 }, { label: 'Valor', width: 20 }];
+  const sRows = [
+    ['Unidade', unitName],
+    ['Novos membros (ativo + em integração)', list.length],
+    ['Fizeram o Peniel', done],
+    ['Ainda não fizeram o Peniel', pending],
+    [],
+    ['Peniel por unidade', ''],
+    ...myUnits().map(u => {
+      const sub = list.filter(m => m.unit === u);
+      return [UNITS[u].label, `${sub.filter(m => m.peniel).length} de ${sub.length}`];
+    })
+  ];
+  const mCols = [
+    { label: 'Nome', width: 34 }, { label: 'Unidade', width: 18 }, { label: 'Status', width: 18 },
+    { label: 'Peniel', width: 16 }, { label: 'Nascimento', width: 14 }, { label: 'Telefone', width: 18 },
+    { label: 'Entrada', width: 14 }
+  ];
+  const mRows = [...list].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(m => [
+    m.name, UNITS[m.unit].label, statusInfo(m.status).label, m.peniel ? 'Sim' : 'Não',
+    fmtDate(m.birth) === '—' ? '' : fmtDate(m.birth), m.phone || '',
+    fmtDate(m.joined) === '—' ? '' : fmtDate(m.joined)
+  ]);
+  const sheets = [
+    { name: 'Resumo', title: 'AMI INTEGRAÇÃO · NOVOS MEMBROS', subtitle, cols: sCols, rows: sRows, centerCols: [1], emptyNote: 'Sem membros nesta unidade.' },
+    { name: 'Novos membros', title: 'AMI INTEGRAÇÃO · LISTA DE NOVOS MEMBROS', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 3, 4, 5, 6], emptyNote: 'Nenhum membro nesta unidade.' }
+  ];
+  const blob = new Blob([xlsxBuild(sheets)], { type: XLSX_MIME });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ami-novos-membros-${state.unit}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`${list.length} novo(s) membro(s) exportado(s) em Excel (.xlsx).`);
+}
+
+function printNovosMembros() {
+  const unitName = unitLabel(state.unit);
+  const prev = document.title;
+  document.body.classList.add('printing-membros');
+  document.title = `AMI Integração · Novos Membros ${unitName}`;
+  const done = () => {
+    document.body.classList.remove('printing-membros');
+    document.title = prev;
+    window.removeEventListener('afterprint', done);
+  };
+  window.addEventListener('afterprint', done);
+  window.print();
+  setTimeout(done, 1000);
+}
+
 /* ═════════ Render: Café de Boas-Vindas ═════════ */
 const CAFE_ATTEND = { '': '—', sim: 'Participou', nao: 'Não participou' };
 const CAFE_MEMBER = { '': '—', sim: 'Tornou-se membro', nao: 'Não se tornou membro' };
+const CAFE_FLAG = { '': '—', sim: 'Sim', nao: 'Não' };
 
 function cafeDateLabel(date) {
   const d = parseDate(date);
@@ -970,14 +1082,25 @@ function cafeMonthName(key) {
 function cafePersonRow(p) {
   const opt = (map, value) => Object.entries(map)
     .map(([k, label]) => `<option value="${k}" ${value === k ? 'selected' : ''}>${label}</option>`).join('');
+  const dateCell = p.baptized === 'sim'
+    ? `<input type="date" data-cafe-baptism-date="${esc(p.id)}" value="${esc(p.baptismDate || '')}" aria-label="Data do batismo de ${esc(p.name)}">`
+    : '<span class="cp-date-empty" aria-hidden="true"></span>';
   return `<div class="cafe-person">
     <span class="cp-name">${esc(p.name)}</span>
     <select data-cafe-attended="${esc(p.id)}" aria-label="Presença de ${esc(p.name)}">${opt(CAFE_ATTEND, p.attended)}</select>
     <select data-cafe-member="${esc(p.id)}" aria-label="Membresia de ${esc(p.name)}">${opt(CAFE_MEMBER, p.member)}</select>
+    <select data-cafe-baptized="${esc(p.id)}" aria-label="É batizado? ${esc(p.name)}">${opt(CAFE_FLAG, p.baptized)}</select>
+    ${dateCell}
+    <select data-cafe-peniel="${esc(p.id)}" aria-label="Interesse no próximo Peniel? ${esc(p.name)}">${opt(CAFE_FLAG, p.peniel)}</select>
+    <select data-cafe-serve="${esc(p.id)}" aria-label="Interesse em servir na igreja? ${esc(p.name)}">${opt(CAFE_FLAG, p.serve)}</select>
     <button class="icon-btn del cafe-del" type="button" data-action="cafe-del-person" data-id="${esc(p.id)}" title="Remover participante" aria-label="Remover ${esc(p.name)}">
       <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
     </button>
   </div>`;
+}
+const CAFE_HEAD = ['Nome', 'Participou', 'Membresia', 'É batizado?', 'Data do batismo', 'Interesse Peniel', 'Interesse em servir', ''];
+function cafePersonHead() {
+  return `<div class="cafe-person-head">${CAFE_HEAD.map(h => `<span>${h}</span>`).join('')}</div>`;
 }
 function cafeMeetingCard(meeting) {
   const people = cafePeopleOf(meeting.id);
@@ -995,7 +1118,7 @@ function cafeMeetingCard(meeting) {
         data-cafe-name data-cafe-meeting="${esc(meeting.id)}" aria-label="Nome do participante deste encontro">
       <button class="btn btn-ghost btn-sm" type="button" data-action="cafe-add-person" data-id="${esc(meeting.id)}">Adicionar</button>
     </div>
-    ${people.length ? people.map(cafePersonRow).join('') : '<p class="cafe-empty">Nenhum participante cadastrado neste encontro.</p>'}
+    ${people.length ? cafePersonHead() + people.map(cafePersonRow).join('') : '<p class="cafe-empty">Nenhum participante cadastrado neste encontro.</p>'}
   </div>`;
 }
 function renderCafe() {
@@ -1108,7 +1231,7 @@ async function cafeAddPerson(meetingId) {
   const input = $(`[data-cafe-name][data-cafe-meeting="${meetingId}"]`);
   const name = input ? input.value.trim() : '';
   if (!name) { if (input) input.focus(); return; }
-  const person = { id: uid(), meetingId, name, attended: '', member: '', createdAt: new Date().toISOString() };
+  const person = { id: uid(), meetingId, name, attended: '', member: '', baptized: '', baptismDate: '', peniel: '', serve: '', createdAt: new Date().toISOString() };
   state.cafe.people.push(person);
   renderCafe();
   try {
@@ -1125,11 +1248,14 @@ async function cafeAddPerson(meetingId) {
 async function cafeUpdatePerson(id, patch) {
   const person = state.cafe.people.find(p => p.id === id);
   if (!person) return;
-  const before = { attended: person.attended, member: person.member };
+  const before = { ...person };
   Object.assign(person, patch);
   renderCafe();
   try {
-    await API.call('/api/cafe/person', { person: { id: person.id, meetingId: person.meetingId, name: person.name, attended: person.attended, member: person.member } });
+    await API.call('/api/cafe/person', { person: {
+      id: person.id, meetingId: person.meetingId, name: person.name, attended: person.attended, member: person.member,
+      baptized: person.baptized, baptismDate: person.baptismDate, peniel: person.peniel, serve: person.serve
+    } });
   } catch (err) {
     Object.assign(person, before);
     renderCafe();
@@ -1157,7 +1283,9 @@ function cafeMonthRows(key) {
   return {
     meetings,
     rows: meetings.flatMap(m => cafePeopleOf(m.id).map(p => [
-      fmtDate(m.date), p.name, CAFE_ATTEND[p.attended] || '—', CAFE_MEMBER[p.member] || '—'
+      fmtDate(m.date), p.name, CAFE_ATTEND[p.attended] || '—', CAFE_MEMBER[p.member] || '—',
+      CAFE_FLAG[p.baptized] || '—', p.baptized === 'sim' ? fmtDate(p.baptismDate) : '—',
+      CAFE_FLAG[p.peniel] || '—', CAFE_FLAG[p.serve] || '—'
     ])),
     registered: people.length,
     attended: people.filter(p => p.attended === 'sim').length,
@@ -1187,12 +1315,14 @@ function exportCafe() {
     ...meetings.map(m => [fmtDate(m.date), cafePeopleOf(m.id).length])
   ];
   const pCols = [
-    { label: 'Encontro', width: 16 }, { label: 'Nome', width: 36 },
-    { label: 'Participou', width: 18 }, { label: 'Membresia', width: 26 }
+    { label: 'Encontro', width: 16 }, { label: 'Nome', width: 26 },
+    { label: 'Participou', width: 14 }, { label: 'Membresia', width: 20 },
+    { label: 'Batizado', width: 10 }, { label: 'Data do batismo', width: 14 },
+    { label: 'Interesse Peniel', width: 14 }, { label: 'Interesse em servir', width: 16 }
   ];
   const sheets = [
     { name: 'Resumo do mês', title: 'AMI INTEGRAÇÃO · CAFÉ DE BOAS-VINDAS', subtitle, cols: sCols, rows: sRows, centerCols: [1], emptyNote: 'Sem encontros neste mês.' },
-    { name: 'Participantes', title: 'AMI INTEGRAÇÃO · PARTICIPANTES DO CAFÉ', subtitle, cols: pCols, rows, centerCols: [0, 2, 3], emptyNote: 'Nenhum participante cadastrado neste mês.' }
+    { name: 'Participantes', title: 'AMI INTEGRAÇÃO · PARTICIPANTES DO CAFÉ', subtitle, cols: pCols, rows, centerCols: [0, 2, 3, 4, 5, 6, 7], emptyNote: 'Nenhum participante cadastrado neste mês.' }
   ];
   const blob = new Blob([xlsxBuild(sheets)], { type: XLSX_MIME });
   const a = document.createElement('a');
@@ -1224,7 +1354,7 @@ function renderMembers() {
   const minOptions = ministryList().map(m => `<option value="${m.key}" ${state.ministry === m.key ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
   $('#view-members').innerHTML = `
     <div class="view-head">
-      <h1 class="view-title">VISITANTES <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
+      <h1 class="view-title">CADASTRO INTEGRAÇÃO <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
         <small>Cadastre, acompanhe e cuide de cada pessoa que Deus trouxe.</small>
       </h1>
       <button class="btn btn-ghost" data-action="export" type="button" title="Baixar planilha Excel formatada (.xlsx)">
@@ -2311,6 +2441,8 @@ document.addEventListener('click', e => {
   if (action === 'cafe-del-person') { cafeDeletePerson(t.closest('[data-action]').dataset.id); return; }
   if (action === 'export-cafe') { exportCafe(); return; }
   if (action === 'print-cafe') { printCafe(); return; }
+  if (action === 'export-novos-membros') { exportNovosMembros(); return; }
+  if (action === 'print-novos-membros') { printNovosMembros(); return; }
   if (action === 'export-report') { exportReport(); return; }
   if (action === 'print-report') { printReport(); return; }
   const tplBtn = t.closest('[data-tpl]');
@@ -2384,6 +2516,20 @@ document.addEventListener('change', e => {
   }
   else if (t.dataset.cafeMember !== undefined && t.dataset.cafeMember) {
     cafeUpdatePerson(t.dataset.cafeMember, { member: t.value });
+  }
+  else if (t.dataset.cafeBaptized !== undefined && t.dataset.cafeBaptized) {
+    const id = t.dataset.cafeBaptized;
+    const person = state.cafe.people.find(p => p.id === id);
+    cafeUpdatePerson(id, { baptized: t.value, baptismDate: t.value === 'sim' ? (person?.baptismDate || '') : '' });
+  }
+  else if (t.dataset.cafeBaptismDate !== undefined && t.dataset.cafeBaptismDate) {
+    cafeUpdatePerson(t.dataset.cafeBaptismDate, { baptismDate: t.value });
+  }
+  else if (t.dataset.cafePeniel !== undefined && t.dataset.cafePeniel) {
+    cafeUpdatePerson(t.dataset.cafePeniel, { peniel: t.value });
+  }
+  else if (t.dataset.cafeServe !== undefined && t.dataset.cafeServe) {
+    cafeUpdatePerson(t.dataset.cafeServe, { serve: t.value });
   }
   else if (t.id === 'bulk-status' && t.value) {
     const ids = [...state.selected];

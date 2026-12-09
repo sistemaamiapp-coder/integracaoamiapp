@@ -465,13 +465,15 @@ async function readCafe(db) {
   let people = [];
   try {
     meetings = rows(await db.from('ami_cafe_meetings').select('id,meeting_date,created_at'));
-    people = rows(await db.from('ami_cafe_people').select('id,meeting_id,name,attended,member,created_at,updated_at'));
+    people = rows(await db.from('ami_cafe_people').select('id,meeting_id,name,attended,member,baptized,baptism_date,peniel,serve,created_at,updated_at'));
   } catch { /* tabelas ausentes até a migração aplicar */ }
   return {
     meetings: meetings.map((m) => ({ id: m.id, date: m.meeting_date, createdAt: isoOrEmpty(m.created_at) })),
     people: people.map((p) => ({
       id: p.id, meetingId: p.meeting_id, name: p.name,
       attended: p.attended, member: p.member, createdAt: isoOrEmpty(p.created_at),
+      baptized: p.baptized || '', baptismDate: p.baptism_date || '',
+      peniel: p.peniel || '', serve: p.serve || '',
     })),
   };
 }
@@ -514,22 +516,35 @@ async function saveCafePerson(db, request) {
   if (!ID_RE.test(id) || !ID_RE.test(meetingId) || !name) throw new AppError('invalid_input', 400);
   if (source.attended != null && !CAFE_STATUS.has(source.attended)) throw new AppError('invalid_input', 400);
   if (source.member != null && !CAFE_STATUS.has(source.member)) throw new AppError('invalid_input', 400);
+  for (const key of ['baptized', 'peniel', 'serve']) {
+    if (source[key] != null && !CAFE_STATUS.has(source[key])) throw new AppError('invalid_input', 400);
+  }
   const attended = source.attended || '';
   const member = source.member || '';
+  const baptized = source.baptized || '';
+  const peniel = source.peniel || '';
+  const serve = source.serve || '';
+  const baptismDate = baptized === 'sim' && source.baptismDate != null ? text(source.baptismDate, 10) : '';
+  if (baptismDate && !DATE_RE.test(baptismDate)) throw new AppError('invalid_input', 400);
+  const fields = { name, attended, member, baptized, baptism_date: baptismDate, peniel, serve };
   const meeting = rows(await db.from('ami_cafe_meetings').select('id').eq('id', meetingId).limit(1));
   if (!meeting.length) throw new AppError('meeting_not_found', 404);
   const existing = rows(await db.from('ami_cafe_people').select('id').eq('id', id).limit(1));
+  const publicPerson = (p) => ({
+    id: p.id, meetingId: p.meeting_id, name: p.name, attended: p.attended, member: p.member,
+    baptized: p.baptized || '', baptismDate: p.baptism_date || '', peniel: p.peniel || '', serve: p.serve || '',
+  });
   if (existing.length) {
     const updated = rows(await db.from('ami_cafe_people')
-      .update({ name, attended, member, updated_at: nowIso() }).eq('id', id).select('id,name,meeting_id,attended,member'));
+      .update({ ...fields, updated_at: nowIso() }).eq('id', id).select('id,meeting_id,name,attended,member,baptized,baptism_date,peniel,serve'));
     if (!updated.length) throw new AppError('write_conflict', 409);
-    return json({ person: { id: updated[0].id, meetingId: updated[0].meeting_id, name: updated[0].name, attended: updated[0].attended, member: updated[0].member } });
+    return json({ person: publicPerson(updated[0]) });
   }
   const created = rows(await db.from('ami_cafe_people').insert({
-    id, meeting_id: meetingId, name, attended, member, created_at: nowIso(), updated_at: nowIso(),
-  }).select('id,meeting_id,name,attended,member'));
+    id, meeting_id: meetingId, ...fields, created_at: nowIso(), updated_at: nowIso(),
+  }).select('id,meeting_id,name,attended,member,baptized,baptism_date,peniel,serve'));
   if (!created.length) throw new AppError('write_conflict', 409);
-  return json({ person: { id: created[0].id, meetingId: created[0].meeting_id, name: created[0].name, attended: created[0].attended, member: created[0].member } }, 201);
+  return json({ person: publicPerson(created[0]) }, 201);
 }
 
 async function deleteCafePeople(db, request) {
