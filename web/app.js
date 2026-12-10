@@ -546,7 +546,7 @@ function renderDashboard() {
     <div class="stats">
       ${statCard('Total de visitantes', list.length, 'var(--red-hot)', '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>', `em <b>${esc(unitLabel(state.unit).toLowerCase())}</b>`)}
       ${statCard('Membros ativos', ativos, 'var(--success)', '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>', 'servindo e congregando')}
-      ${statCard('Em integração', integracao, 'var(--warning)', '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>', 'no curso de novos membros')}
+      ${statCard('Em integração', integracao, 'var(--warning)', '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>', 'em processo de integração')}
       ${statCard('Novos em ' + MONTHS_SHORT[now.getMonth()], novos, 'var(--info)', '<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>', 'chegaram este mês')}
     </div>
     <div class="dash-grid">
@@ -917,7 +917,7 @@ function printReport() {
   setTimeout(done, 1000);
 }
 
-/* ═════════ Render: novos membros ═════════ */
+/* ═════════ Render: novos visitantes ═════════ */
 const MEMBER_STATUSES = ['ativo', 'integracao'];
 function memberList() {
   return unitMembers().filter(m => MEMBER_STATUSES.includes(m.status));
@@ -940,7 +940,7 @@ function renderNovosMembros() {
     </div>`;
   $('#view-novos-membros').innerHTML = `
     <div class="view-head">
-      <h1 class="view-title">NOVOS MEMBROS <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
+      <h1 class="view-title">NOVOS VISITANTES <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
         <small>Pessoas ativas e em integração, com o acompanhamento de quem já fez o Peniel.</small>
       </h1>
       <div class="report-actions">
@@ -955,12 +955,12 @@ function renderNovosMembros() {
       </div>
     </div>
     <div class="stats" style="grid-template-columns:repeat(3,1fr)">
-      ${stat('Novos membros', list.length, 'var(--info)')}
+      ${stat('Novos visitantes', list.length, 'var(--info)')}
       ${stat('Fizeram o Peniel', done, 'var(--success)')}
       ${stat('Ainda não fizeram', pending, 'var(--warning)')}
     </div>
     <div class="panel">
-      <div class="panel-title">${SVG_PERSON} Lista de novos membros
+      <div class="panel-title">${SVG_PERSON} Lista de novos visitantes
         <span class="panel-link" style="cursor:default">${list.length} pessoa${list.length === 1 ? '' : 's'}</span>
       </div>
       <div class="mini-list">
@@ -970,7 +970,7 @@ function renderNovosMembros() {
             <div class="mini-info"><b><span class="mi-name">${esc(m.name)}</span></b><span>${UNITS[m.unit].label}${m.joined ? ` · entrou em ${fmtDate(m.joined)}` : ''}</span></div>
             ${statusBadge(m.status)}
             ${penielBadge(m)}
-          </div>`).join('') : '<p class="empty-note">Nenhum membro ativo ou em integração nesta unidade.</p>'}
+          </div>`).join('') : '<p class="empty-note">Nenhum visitante ativo ou em integração nesta unidade.</p>'}
       </div>
     </div>`;
   $$('#view-novos-membros .stat-value').forEach(el => {
@@ -983,11 +983,11 @@ function exportNovosMembros() {
   const { list, done, pending } = novosMembrosData();
   const unitName = unitLabel(state.unit);
   const stamp = new Date().toISOString().slice(0, 10);
-  const subtitle = `Novos membros · ${unitName} · gerado em ${fmtDate(stamp)}`;
+  const subtitle = `Novos visitantes · ${unitName} · gerado em ${fmtDate(stamp)}`;
   const sCols = [{ label: 'Indicador', width: 46 }, { label: 'Valor', width: 20 }];
   const sRows = [
     ['Unidade', unitName],
-    ['Novos membros (ativo + em integração)', list.length],
+    ['Novos visitantes (ativo + em integração)', list.length],
     ['Fizeram o Peniel', done],
     ['Ainda não fizeram o Peniel', pending],
     [],
@@ -1008,23 +1008,23 @@ function exportNovosMembros() {
     fmtDate(m.joined) === '—' ? '' : fmtDate(m.joined)
   ]);
   const sheets = [
-    { name: 'Resumo', title: 'AMI INTEGRAÇÃO · NOVOS MEMBROS', subtitle, cols: sCols, rows: sRows, centerCols: [1], emptyNote: 'Sem membros nesta unidade.' },
-    { name: 'Novos membros', title: 'AMI INTEGRAÇÃO · LISTA DE NOVOS MEMBROS', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 3, 4, 5, 6], emptyNote: 'Nenhum membro nesta unidade.' }
+    { name: 'Resumo', title: 'AMI INTEGRAÇÃO · NOVOS VISITANTES', subtitle, cols: sCols, rows: sRows, centerCols: [1], emptyNote: 'Sem visitantes nesta unidade.' },
+    { name: 'Novos visitantes', title: 'AMI INTEGRAÇÃO · LISTA DE NOVOS VISITANTES', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 3, 4, 5, 6], emptyNote: 'Nenhum visitante nesta unidade.' }
   ];
   const blob = new Blob([xlsxBuild(sheets)], { type: XLSX_MIME });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `ami-novos-membros-${state.unit}.xlsx`;
+  a.download = `ami-novos-visitantes-${state.unit}.xlsx`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`${list.length} novo(s) membro(s) exportado(s) em Excel (.xlsx).`);
+  toast(`${list.length} novo(s) visitante(s) exportado(s) em Excel (.xlsx).`);
 }
 
 function printNovosMembros() {
   const unitName = unitLabel(state.unit);
   const prev = document.title;
   document.body.classList.add('printing-membros');
-  document.title = `AMI Integração · Novos Membros ${unitName}`;
+  document.title = `AMI Integração · Novos Visitantes ${unitName}`;
   const done = () => {
     document.body.classList.remove('printing-membros');
     document.title = prev;
