@@ -917,7 +917,7 @@ function printReport() {
   setTimeout(done, 1000);
 }
 
-/* ═════════ Render: novos visitantes ═════════ */
+/* ═════════ Render: novos membros ═════════ */
 const MEMBER_STATUSES = ['ativo', 'integracao'];
 function memberList() {
   return unitMembers().filter(m => MEMBER_STATUSES.includes(m.status));
@@ -940,7 +940,7 @@ function renderNovosMembros() {
     </div>`;
   $('#view-novos-membros').innerHTML = `
     <div class="view-head">
-      <h1 class="view-title">NOVOS VISITANTES <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
+      <h1 class="view-title">NOVOS MEMBROS <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
         <small>Pessoas ativas e em integração, com o acompanhamento de quem já fez o Peniel.</small>
       </h1>
       <div class="report-actions">
@@ -955,12 +955,12 @@ function renderNovosMembros() {
       </div>
     </div>
     <div class="stats" style="grid-template-columns:repeat(3,1fr)">
-      ${stat('Novos visitantes', list.length, 'var(--info)')}
+      ${stat('Novos membros', list.length, 'var(--info)')}
       ${stat('Fizeram o Peniel', done, 'var(--success)')}
       ${stat('Ainda não fizeram', pending, 'var(--warning)')}
     </div>
     <div class="panel">
-      <div class="panel-title">${SVG_PERSON} Lista de novos visitantes
+      <div class="panel-title">${SVG_PERSON} Lista de novos membros
         <span class="panel-link" style="cursor:default">${list.length} pessoa${list.length === 1 ? '' : 's'}</span>
       </div>
       <div class="mini-list">
@@ -970,7 +970,7 @@ function renderNovosMembros() {
             <div class="mini-info"><b><span class="mi-name">${esc(m.name)}</span></b><span>${UNITS[m.unit].label}${m.joined ? ` · entrou em ${fmtDate(m.joined)}` : ''}</span></div>
             ${statusBadge(m.status)}
             ${penielBadge(m)}
-          </div>`).join('') : '<p class="empty-note">Nenhum visitante ativo ou em integração nesta unidade.</p>'}
+          </div>`).join('') : '<p class="empty-note">Nenhum membro ativo ou em integração nesta unidade.</p>'}
       </div>
     </div>`;
   $$('#view-novos-membros .stat-value').forEach(el => {
@@ -983,11 +983,11 @@ function exportNovosMembros() {
   const { list, done, pending } = novosMembrosData();
   const unitName = unitLabel(state.unit);
   const stamp = new Date().toISOString().slice(0, 10);
-  const subtitle = `Novos visitantes · ${unitName} · gerado em ${fmtDate(stamp)}`;
+  const subtitle = `Novos membros · ${unitName} · gerado em ${fmtDate(stamp)}`;
   const sCols = [{ label: 'Indicador', width: 46 }, { label: 'Valor', width: 20 }];
   const sRows = [
     ['Unidade', unitName],
-    ['Novos visitantes (ativo + em integração)', list.length],
+    ['Novos membros (ativo + em integração)', list.length],
     ['Fizeram o Peniel', done],
     ['Ainda não fizeram o Peniel', pending],
     [],
@@ -1008,23 +1008,23 @@ function exportNovosMembros() {
     fmtDate(m.joined) === '—' ? '' : fmtDate(m.joined)
   ]);
   const sheets = [
-    { name: 'Resumo', title: 'AMI INTEGRAÇÃO · NOVOS VISITANTES', subtitle, cols: sCols, rows: sRows, centerCols: [1], emptyNote: 'Sem visitantes nesta unidade.' },
-    { name: 'Novos visitantes', title: 'AMI INTEGRAÇÃO · LISTA DE NOVOS VISITANTES', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 3, 4, 5, 6], emptyNote: 'Nenhum visitante nesta unidade.' }
+    { name: 'Resumo', title: 'AMI INTEGRAÇÃO · NOVOS MEMBROS', subtitle, cols: sCols, rows: sRows, centerCols: [1], emptyNote: 'Sem membros nesta unidade.' },
+    { name: 'Novos membros', title: 'AMI INTEGRAÇÃO · LISTA DE NOVOS MEMBROS', subtitle, cols: mCols, rows: mRows, centerCols: [1, 2, 3, 4, 5, 6], emptyNote: 'Nenhum membro nesta unidade.' }
   ];
   const blob = new Blob([xlsxBuild(sheets)], { type: XLSX_MIME });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `ami-novos-visitantes-${state.unit}.xlsx`;
+  a.download = `ami-novos-membros-${state.unit}.xlsx`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`${list.length} novo(s) visitante(s) exportado(s) em Excel (.xlsx).`);
+  toast(`${list.length} novo(s) membro(s) exportado(s) em Excel (.xlsx).`);
 }
 
 function printNovosMembros() {
   const unitName = unitLabel(state.unit);
   const prev = document.title;
   document.body.classList.add('printing-membros');
-  document.title = `AMI Integração · Novos Visitantes ${unitName}`;
+  document.title = `AMI Integração · Novos Membros ${unitName}`;
   const done = () => {
     document.body.classList.remove('printing-membros');
     document.title = prev;
@@ -1661,6 +1661,8 @@ function openForm(id = null) {
     form.elements.unit.value = state.unit !== 'all' ? state.unit : myUnits()[0];
     form.elements.joined.value = todayIsoLocal();
   }
+  form.elements.status.innerHTML = statusList().map(s => `<option value="${s.key}">${esc(s.label)}</option>`).join('');
+  form.elements.status.value = m ? m.status : 'visitante';
   $('#form-overlay').hidden = false;
   syncBodyLock();
   setTimeout(() => form.elements.name.focus(), 60);
@@ -1689,7 +1691,7 @@ function submitForm(e) {
   const current = wasEditing ? members.find(x => x.id === editingId) : null;
   const data = {
     name: val('name'), unit: form.elements.unit.value,
-    status: current ? current.status : 'visitante',
+    status: form.elements.status.value || (current ? current.status : 'visitante'),
     ministry: current ? (current.ministry || 'nenhum') : 'nenhum',
     birth: form.elements.birth.value, phone: val('phone'),
     email: current ? (current.email || '') : '',
@@ -1716,6 +1718,9 @@ function submitForm(e) {
       toast(wasEditing
         ? `Dados de ${data.name.split(' ')[0]} atualizados.`
         : `${data.name.split(' ')[0]} cadastrado(a) em ${UNITS[data.unit].label}!`);
+      if (wasEditing && prev && !MEMBER_STATUSES.includes(prev.status) && MEMBER_STATUSES.includes(data.status)) {
+        toast(`${data.name.split(' ')[0]} entrou na lista de Novos Membros.`);
+      }
       return;
     }
     const idx = members.findIndex(x => x.id === saved.id);
