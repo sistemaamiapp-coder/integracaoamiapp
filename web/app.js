@@ -1082,25 +1082,24 @@ function cafeMonthName(key) {
 function cafePersonRow(p) {
   const opt = (map, value) => Object.entries(map)
     .map(([k, label]) => `<option value="${k}" ${value === k ? 'selected' : ''}>${label}</option>`).join('');
-  const dateCell = p.baptized === 'sim'
-    ? `<input type="date" data-cafe-baptism-date="${esc(p.id)}" value="${esc(p.baptismDate || '')}" aria-label="Data do batismo de ${esc(p.name)}">`
-    : '<span class="cp-date-empty" aria-hidden="true"></span>';
+  const field = (label, control) => `<label class="cp-field"><span>${label}</span>${control}</label>`;
+  const dateField = p.baptized === 'sim'
+    ? field('Data do batismo', `<input type="date" data-cafe-baptism-date="${esc(p.id)}" value="${esc(p.baptismDate || '')}" aria-label="Data do batismo de ${esc(p.name)}">`)
+    : '';
   return `<div class="cafe-person">
-    <span class="cp-name">${esc(p.name)}</span>
-    <select data-cafe-attended="${esc(p.id)}" aria-label="Presença de ${esc(p.name)}">${opt(CAFE_ATTEND, p.attended)}</select>
-    <select data-cafe-member="${esc(p.id)}" aria-label="Membresia de ${esc(p.name)}">${opt(CAFE_MEMBER, p.member)}</select>
-    <select data-cafe-baptized="${esc(p.id)}" aria-label="É batizado? ${esc(p.name)}">${opt(CAFE_FLAG, p.baptized)}</select>
-    ${dateCell}
-    <select data-cafe-peniel="${esc(p.id)}" aria-label="Interesse no próximo Peniel? ${esc(p.name)}">${opt(CAFE_FLAG, p.peniel)}</select>
-    <select data-cafe-serve="${esc(p.id)}" aria-label="Interesse em servir na igreja? ${esc(p.name)}">${opt(CAFE_FLAG, p.serve)}</select>
-    <button class="icon-btn del cafe-del" type="button" data-action="cafe-del-person" data-id="${esc(p.id)}" title="Remover participante" aria-label="Remover ${esc(p.name)}">
-      <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-    </button>
+    <div class="cp-name-row">
+      <span class="cp-name">${esc(p.name)}</span>
+      <button class="icon-btn del cafe-del" type="button" data-action="cafe-del-person" data-id="${esc(p.id)}" title="Remover participante" aria-label="Remover ${esc(p.name)}">
+        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      </button>
+    </div>
+    ${field('Participou', `<select data-cafe-attended="${esc(p.id)}" aria-label="Presença de ${esc(p.name)}">${opt(CAFE_ATTEND, p.attended)}</select>`)}
+    ${field('Membresia', `<select data-cafe-member="${esc(p.id)}" aria-label="Membresia de ${esc(p.name)}">${opt(CAFE_MEMBER, p.member)}</select>`)}
+    ${field('É batizado?', `<select data-cafe-baptized="${esc(p.id)}" aria-label="É batizado? ${esc(p.name)}">${opt(CAFE_FLAG, p.baptized)}</select>`)}
+    ${dateField}
+    ${field('Interesse Peniel', `<select data-cafe-peniel="${esc(p.id)}" aria-label="Interesse no próximo Peniel? ${esc(p.name)}">${opt(CAFE_FLAG, p.peniel)}</select>`)}
+    ${field('Interesse em servir', `<select data-cafe-serve="${esc(p.id)}" aria-label="Interesse em servir na igreja? ${esc(p.name)}">${opt(CAFE_FLAG, p.serve)}</select>`)}
   </div>`;
-}
-const CAFE_HEAD = ['Nome', 'Participou', 'Membresia', 'É batizado?', 'Data do batismo', 'Interesse Peniel', 'Interesse em servir', ''];
-function cafePersonHead() {
-  return `<div class="cafe-person-head">${CAFE_HEAD.map(h => `<span>${h}</span>`).join('')}</div>`;
 }
 function cafeMeetingCard(meeting) {
   const people = cafePeopleOf(meeting.id);
@@ -1118,7 +1117,7 @@ function cafeMeetingCard(meeting) {
         data-cafe-name data-cafe-meeting="${esc(meeting.id)}" aria-label="Nome do participante deste encontro">
       <button class="btn btn-ghost btn-sm" type="button" data-action="cafe-add-person" data-id="${esc(meeting.id)}">Adicionar</button>
     </div>
-    ${people.length ? cafePersonHead() + people.map(cafePersonRow).join('') : '<p class="cafe-empty">Nenhum participante cadastrado neste encontro.</p>'}
+    ${people.length ? people.map(cafePersonRow).join('') : '<p class="cafe-empty">Nenhum participante cadastrado neste encontro.</p>'}
   </div>`;
 }
 function renderCafe() {

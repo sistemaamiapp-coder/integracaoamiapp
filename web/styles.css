@@ -844,25 +844,22 @@ body.modal-open{overflow:hidden}
 }
 .cafe-add input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(201,21,31,.13)}
 .cafe-person{
-  display:grid;grid-template-columns:minmax(130px,1fr) 100px 128px 92px 148px 100px 116px 32px;align-items:center;gap:8px;
-  padding:7px 0;border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;align-items:end;
+  padding:12px 0;border-top:1px solid var(--line);
 }
-.cafe-person-head{
-  display:grid;grid-template-columns:minmax(130px,1fr) 100px 128px 92px 148px 100px 116px 32px;align-items:center;gap:8px;
-  padding:0 0 6px;border-top:1px solid var(--line);margin-top:2px;
-}
-.cafe-person-head span{
+.cp-name-row{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cp-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cp-field>span{
   font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-.cp-name{font-size:13px;font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cafe-person select,.cafe-person input[type="date"]{
-  background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;
+.cp-name{font-size:13.5px;font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-field select,.cp-field input[type="date"]{
+  background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 8px;
   font-size:12px;font-weight:500;color:var(--ink);cursor:pointer;color-scheme:dark;transition:border-color .15s;
   width:100%;min-width:0;
 }
-.cafe-person select:focus,.cafe-person input[type="date"]:focus{outline:none;border-color:var(--red)}
-.cp-date-empty{display:block;visibility:hidden}
+.cp-field select:focus,.cp-field input[type="date"]:focus{outline:none;border-color:var(--red)}
 .cafe-person .icon-btn.del{width:30px;height:30px}
 .cafe-person .icon-btn.del:hover{color:var(--danger);background:rgba(255,59,82,.12)}
 .cafe-empty-state{padding:26px 10px}
@@ -871,9 +868,7 @@ body.modal-open{overflow:hidden}
 }
 @media (max-width:760px){
   .cafe-stats{grid-template-columns:repeat(2,1fr)}
-  .cafe-person{grid-template-columns:1fr 1fr 32px}
-  .cafe-person .cp-name{grid-column:1 / -1}
-  .cafe-person-head{display:none}
+  .cafe-person{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
   .cafe-tools{margin-left:0}
 }
 
@@ -978,7 +973,7 @@ body.modal-open{overflow:hidden}
   body.printing-cafe #view-cafe{display:block!important;animation:none!important}
   body.printing-cafe .month-strip,body.printing-cafe .cafe-new,body.printing-cafe .cafe-add,body.printing-cafe .cafe-del{display:none!important}
   body.printing-cafe .cafe-stats{grid-template-columns:repeat(3,1fr)}
-  body.printing-cafe .cafe-person-head span{color:#555!important}
+  body.printing-cafe .cp-field>span{color:#555!important}
   body.printing-membros .view:not(#view-novos-membros){display:none!important}
   body.printing-membros #view-novos-membros{display:block!important;animation:none!important}
   .cafe-stat{background:#fff!important;border:1px solid #E3C6CA!important;box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
