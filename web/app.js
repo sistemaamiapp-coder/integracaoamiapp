@@ -1353,7 +1353,7 @@ function renderMembers() {
   const minOptions = ministryList().map(m => `<option value="${m.key}" ${state.ministry === m.key ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
   $('#view-members').innerHTML = `
     <div class="view-head">
-      <h1 class="view-title">CADASTRO INTEGRAÇÃO <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
+      <h1 class="view-title">VISITANTES <span class="hl">· ${esc(unitLabel(state.unit).toUpperCase())}</span>
         <small>Cadastre, acompanhe e cuide de cada pessoa que Deus trouxe.</small>
       </h1>
       <button class="btn btn-ghost" data-action="export" type="button" title="Baixar planilha Excel formatada (.xlsx)">
