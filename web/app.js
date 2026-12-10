@@ -1037,7 +1037,7 @@ function printNovosMembros() {
 
 /* ═════════ Render: Café de Boas-Vindas ═════════ */
 const CAFE_ATTEND = { '': '—', sim: 'Participou', nao: 'Não participou' };
-const CAFE_MEMBER = { '': '—', sim: 'Tornou-se membro', nao: 'Não se tornou membro' };
+const CAFE_MEMBER = { '': '—', sim: 'Sim', nao: 'Não' };
 const CAFE_FLAG = { '': '—', sim: 'Sim', nao: 'Não' };
 
 function cafeDateLabel(date) {
@@ -1094,7 +1094,7 @@ function cafePersonRow(p) {
       </button>
     </div>
     ${field('Participou?', `<select data-cafe-attended="${esc(p.id)}" aria-label="Presença de ${esc(p.name)}">${opt(CAFE_ATTEND, p.attended)}</select>`)}
-    ${field('Membresia', `<select data-cafe-member="${esc(p.id)}" aria-label="Membresia de ${esc(p.name)}">${opt(CAFE_MEMBER, p.member)}</select>`)}
+    ${field('Tornou-se membro', `<select data-cafe-member="${esc(p.id)}" aria-label="Tornou-se membro? ${esc(p.name)}">${opt(CAFE_MEMBER, p.member)}</select>`)}
     ${field('É batizado?', `<select data-cafe-baptized="${esc(p.id)}" aria-label="É batizado? ${esc(p.name)}">${opt(CAFE_FLAG, p.baptized)}</select>`)}
     ${dateField}
     ${field('Interesse Peniel', `<select data-cafe-peniel="${esc(p.id)}" aria-label="Interesse no próximo Peniel? ${esc(p.name)}">${opt(CAFE_FLAG, p.peniel)}</select>`)}
@@ -1315,7 +1315,7 @@ function exportCafe() {
   ];
   const pCols = [
     { label: 'Encontro', width: 16 }, { label: 'Nome', width: 26 },
-    { label: 'Participou', width: 14 }, { label: 'Membresia', width: 20 },
+    { label: 'Participou', width: 14 }, { label: 'Tornou-se membro', width: 20 },
     { label: 'Batizado', width: 10 }, { label: 'Data do batismo', width: 14 },
     { label: 'Interesse Peniel', width: 14 }, { label: 'Interesse em servir', width: 16 }
   ];
