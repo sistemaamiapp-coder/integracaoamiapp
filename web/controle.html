@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
+<title>Controle do site — AMI Integração</title>
+<link rel="icon" type="image/png" href="assets/ami-logo.png">
+<style>
+  :root {
+    --bg: #17141a;
+    --card: #221d27;
+    --line: rgba(255, 255, 255, .1);
+    --ink: #f4efe4;
+    --muted: #a89e8d;
+    --red: #ff3b52;
+    --gold: #ffb020;
+    --green: #2ecc71;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font-family: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 480px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 16px; padding: 28px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .brand img { width: 44px; height: 44px; object-fit: contain; }
+  h1 { font-size: 20px; margin: 0; }
+  .sub { font-size: 13px; color: var(--muted); margin: 0 0 20px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 5px; }
+  input {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #1c1821; color: var(--ink); font-size: 14px; outline: none;
+  }
+  input:focus { border-color: var(--gold); }
+  .status {
+    display: flex; align-items: center; gap: 10px; margin: 20px 0 6px;
+    padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line);
+    background: #1c1821; font-size: 15px; font-weight: 600;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+  .status.on .dot { background: var(--green); }
+  .status.off .dot { background: var(--red); }
+  .status small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  button {
+    flex: 1; min-width: 120px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line);
+    font-size: 14px; font-weight: 700; cursor: pointer; color: var(--ink); background: #2e2833;
+    font-family: inherit;
+  }
+  button:hover { filter: brightness(1.15); }
+  button:disabled { opacity: .5; cursor: wait; }
+  button.danger { background: var(--red); border-color: var(--red); color: #fff; }
+  button.ok { background: var(--green); border-color: var(--green); color: #123; }
+  button.gold { background: var(--gold); border-color: var(--gold); color: #27251f; }
+  .msg { margin-top: 14px; font-size: 13px; line-height: 1.5; min-height: 20px; color: var(--muted); }
+  .msg.error { color: #ff8a80; }
+  .msg.success { color: #9ccc9c; }
+  .foot { margin: 18px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">
+    <img src="assets/ami-logo.png" alt="AMI">
+    <h1>Controle do site</h1>
+  </div>
+  <p class="sub">AMI Integração — desligar e religar sem mexer nos cadastros, café ou usuários.</p>
+
+  <label for="url">Endereço do sistema</label>
+  <input id="url" type="text" autocomplete="off" placeholder="https://ami-integracao-f04w9wpuzyz.qoder.website">
+
+  <label for="ctrlkey">Chave de controle</label>
+  <input id="ctrlkey" type="password" autocomplete="off">
+
+  <div class="status" id="status"><span class="dot"></span><span id="statusText">Não verificado</span></div>
+  <small style="color:var(--muted);font-size:12px;" id="statusDetail">Clique em “Verificar estado” para saber como o site está agora.</small>
+
+  <div class="actions">
+    <button type="button" class="gold" id="btnCheck">Verificar estado</button>
+    <button type="button" class="danger" id="btnOff">Desligar o site</button>
+    <button type="button" class="ok" id="btnOn">Religar o site</button>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <p class="foot">A chave de controle é definida no app, em <b>Usuários → Controle do site</b>. Deixe o endereço em branco para usar o mesmo servidor desta página.</p>
+</div>
+
+<script>
+(function () {
+  var LS = 'ami-controle';
+  var $ = function (id) { return document.getElementById(id); };
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { saved = {}; }
+  $('url').value = saved.url || '';
+  $('ctrlkey').value = saved.ctrlkey || '';
+
+  function base() {
+    var v = $('url').value.trim().replace(/\/+$/, '');
+    return v || window.location.origin;
+  }
+
+  function persist() {
+    localStorage.setItem(LS, JSON.stringify({
+      url: $('url').value.trim(),
+      ctrlkey: $('ctrlkey').value.trim()
+    }));
+  }
+
+  function setMsg(text, kind) {
+    var m = $('msg');
+    m.textContent = text || '';
+    m.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  function setStatus(state, detail) {
+    var s = $('status');
+    s.className = 'status' + (state ? ' ' + state : '');
+    $('statusText').textContent = state === 'on' ? 'Site ATIVO' : state === 'off' ? 'Site DESLIGADO' : 'Não verificado';
+    $('statusDetail').textContent = detail || '';
+  }
+
+  function busy(on) {
+    ['btnCheck', 'btnOff', 'btnOn'].forEach(function (id) { $(id).disabled = on; });
+  }
+
+  function call(path, body) {
+    var opts = {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { accept: 'application/json' },
+      credentials: 'same-origin'
+    };
+    if (body !== undefined) {
+      opts.headers['content-type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(base() + '/functions/v1/app' + path, opts).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (!res.ok) {
+          var message = data && data.error ? data.error : ('HTTP ' + res.status);
+          throw new Error(message);
+        }
+        return data;
+      });
+    });
+  }
+
+  function explain(err) {
+    var m = String((err && err.message) || err);
+    if (m.indexOf('chave_nao_configurada') >= 0) return 'Ainda não há chave de controle no sistema. Defina uma no app, em Usuários → Controle do site.';
+    if (m.indexOf('chave_invalida') >= 0) return 'Chave de controle incorreta. Confira a chave definida no app.';
+    if (m.indexOf('chave_ausente') >= 0) return 'Informe a chave de controle.';
+    if (m.indexOf('Failed to fetch') >= 0 || m.indexOf('NetworkError') >= 0 || m.indexOf('Load failed') >= 0) return 'Sem conexão com o servidor (rede ou endereço errado).';
+    return 'Falhou: ' + m;
+  }
+
+  function check() {
+    persist(); busy(true); setMsg('');
+    call('/api/site-status').then(function (st) {
+      busy(false);
+      if (st && st.disabled === true) {
+        setStatus('off', 'O site está fora do ar para todos neste momento.');
+        setMsg('Estado atualizado: site desligado.', 'success');
+      } else {
+        setStatus('on', 'O site está no ar para todos.');
+        setMsg('Estado atualizado: site ativo.', 'success');
+      }
+    }).catch(function (e) {
+      busy(false);
+      setStatus('', 'Não foi possível consultar agora.');
+      setMsg(explain(e), 'error');
+    });
+  }
+
+  function toggle(disabled) {
+    persist();
+    var key = $('ctrlkey').value.trim();
+    if (!key) { setMsg('Informe a chave de controle.', 'error'); return; }
+    busy(true); setMsg(disabled ? 'Desligando o site…' : 'Religando o site…');
+    call('/api/site-toggle', { key: key, disabled: disabled }).then(function (res) {
+      busy(false);
+      if (res && res.disabled === true) {
+        setStatus('off', 'O site está fora do ar para todos neste momento.');
+        setMsg('Site desligado. Nenhum dado foi apagado — ao religar, tudo volta exatamente como estava.', 'success');
+      } else {
+        setStatus('on', 'O site voltou ao ar.');
+        setMsg('Site religado. Cadastros, café e usuários continuam os mesmos.', 'success');
+      }
+    }).catch(function (e) {
+      busy(false);
+      setMsg(explain(e), 'error');
+    });
+  }
+
+  $('btnCheck').addEventListener('click', check);
+  $('btnOff').addEventListener('click', function () { toggle(true); });
+  $('btnOn').addEventListener('click', function () { toggle(false); });
+  check();
+})();
+</script>
+</body>
+</html>

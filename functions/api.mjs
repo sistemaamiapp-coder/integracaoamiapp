@@ -11,6 +11,8 @@ const GENERAL_EMAIL = 'werleyvenceslau17@gmail.com';
 const GENERAL_NAME = 'Werley Venceslau';
 const UNITS = ['pacheco', 'amendoeira'];
 const OPTIONS_ID = 'member_options';
+const SITE_OFF_ID = 'site_disabled';
+const SITE_KEY_ID = 'site_control_key';
 const OPTION_KEY_RE = /^[a-z0-9_-]{1,32}$/;
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 const DEFAULT_OPTIONS = {
@@ -40,6 +42,20 @@ const MEMBER_COLUMNS = 'id,name,unit,status,ministry,birth,phone,email,baptized,
 const normEmail = (v) => String(v || '').trim().toLowerCase();
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const nowIso = () => new Date().toISOString();
+
+async function getSetting(db, id) {
+  const found = rows(await db.from('ami_settings').select('value').eq('id', id).limit(1));
+  return found.length ? String(found[0].value) : null;
+}
+async function setSetting(db, id, value) {
+  const now = nowIso();
+  const existing = rows(await db.from('ami_settings').select('id').eq('id', id).limit(1));
+  if (existing.length) {
+    rows(await db.from('ami_settings').update({ value, updated_at: now }).eq('id', id).select('id'));
+  } else {
+    rows(await db.from('ami_settings').insert({ id, value, updated_at: now }).select('id'));
+  }
+}
 const roleOf = (row) => (row.email === GENERAL_EMAIL ? 'geral' : row.role === 'admin' ? 'admin' : 'user');
 const canManage = (row) => ['geral', 'admin'].includes(roleOf(row));
 
@@ -620,6 +636,29 @@ async function importLegacy(db, actor, request) {
   return json({ members, users });
 }
 
+async function toggleSite(db, request) {
+  const body = await readJson(request);
+  const disabled = body?.disabled === true;
+  const key = text(body?.key, 128);
+  const stored = await getSetting(db, SITE_KEY_ID);
+  let cred = null;
+  try { cred = stored ? JSON.parse(stored) : null; } catch { cred = null; }
+  if (!cred || !cred.salt || !cred.hash) throw new AppError('chave_nao_configurada', 400);
+  if (!key) throw new AppError('chave_ausente', 401);
+  if (!safeEqual(await hashPass(cred.salt, key), cred.hash)) throw new AppError('chave_invalida', 403);
+  await setSetting(db, SITE_OFF_ID, disabled ? 'true' : 'false');
+  return json({ disabled });
+}
+
+async function setSiteControlKey(db, me, request) {
+  const body = await readJson(request);
+  const key = text(body?.key, 128);
+  if (key.length < 8) throw new AppError('chave_curta', 400);
+  const salt = makeSalt();
+  await setSetting(db, SITE_KEY_ID, JSON.stringify({ salt, hash: await hashPass(salt, key) }));
+  return json({ ok: true });
+}
+
 export function createApplication({ db }) {
   return async function handle(ctx) {
     const request = ctx.request;
@@ -631,6 +670,10 @@ export function createApplication({ db }) {
       if (path === '/api/login' && request.method === 'POST') return await login(db, request);
       if (path === '/api/setup' && request.method === 'POST') return await setup(db, request);
       if (path === '/api/logout' && request.method === 'POST') return await logout(db, request);
+      if (path === '/api/site-status' && request.method === 'GET') {
+        return json({ disabled: (await getSetting(db, SITE_OFF_ID)) === 'true' });
+      }
+      if (path === '/api/site-toggle' && request.method === 'POST') return await toggleSite(db, request);
 
       if (path === '/api/state' && request.method === 'GET') {
         const actor = await userBySession(db, request);
@@ -643,6 +686,10 @@ export function createApplication({ db }) {
       const me = actor.row;
 
       if (path === '/api/me/password' && request.method === 'POST') return await changeOwnPassword(db, me, request);
+      if (path === '/api/site-control-key' && request.method === 'POST') {
+        if (roleOf(me) !== 'geral') return errorJson('forbidden', 403);
+        return await setSiteControlKey(db, me, request);
+      }
       if (path === '/api/members' && request.method === 'POST') return await upsertMember(db, me, request);
       if (path === '/api/members/delete' && request.method === 'POST') return await deleteMembers(db, me, request);
       if (path === '/api/options' && request.method === 'POST') return await saveOptions(db, me, request);
