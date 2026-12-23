@@ -41,6 +41,9 @@ svg{fill:currentColor;width:20px;height:20px;flex:none}
 
 ::selection{background:var(--red);color:#fff}
 
+/* a plataforma injeta um selo "Made with Qoder"; o div oculto no HTML impede que ele apareça */
+#qoder-sites-watermark{display:none!important}
+
 /* fundo do sistema */
 .system-bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;
