@@ -93,15 +93,18 @@
 <script>
 (function () {
   var LS = 'ami-controle';
+  var DEFAULTS = { url: 'https://ami-integracao-f04w9wpuzyz.qoder.website' };
   var $ = function (id) { return document.getElementById(id); };
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { saved = {}; }
-  $('url').value = saved.url || '';
+  $('url').value = saved.url || DEFAULTS.url;
   $('ctrlkey').value = saved.ctrlkey || '';
 
   function base() {
     var v = $('url').value.trim().replace(/\/+$/, '');
-    return v || window.location.origin;
+    if (!v) return window.location.origin;
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    return v;
   }
 
   function persist() {
@@ -154,6 +157,8 @@
     if (m.indexOf('chave_nao_configurada') >= 0) return 'Ainda não há chave de controle no sistema. Defina uma no app, em Usuários → Controle do site.';
     if (m.indexOf('chave_invalida') >= 0) return 'Chave de controle incorreta. Confira a chave definida no app.';
     if (m.indexOf('chave_ausente') >= 0) return 'Informe a chave de controle.';
+    if (m.indexOf('origin_forbidden') >= 0 || m.indexOf('invalid_origin') >= 0) return 'O servidor recusou o pedido feito a partir desta página. Abra a página de controle pelo endereço do sistema.';
+    if (m.indexOf('HTTP 404') >= 0) return 'Este endereço não hospeda o sistema AMI Integração. Use o endereço padrão deste campo.';
     if (m.indexOf('Failed to fetch') >= 0 || m.indexOf('NetworkError') >= 0 || m.indexOf('Load failed') >= 0) return 'Sem conexão com o servidor (rede ou endereço errado).';
     return 'Falhou: ' + m;
   }

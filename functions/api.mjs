@@ -13,6 +13,14 @@ const UNITS = ['pacheco', 'amendoeira'];
 const OPTIONS_ID = 'member_options';
 const SITE_OFF_ID = 'site_disabled';
 const SITE_KEY_ID = 'site_control_key';
+// A página controle.html pode abrir de qualquer lugar (inclusive arquivo local);
+// o segredo é a chave de controle, então esses dois endpoints aceitam qualquer origem.
+const CONTROL_CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'accept, content-type',
+  'access-control-max-age': '600',
+};
 const OPTION_KEY_RE = /^[a-z0-9_-]{1,32}$/;
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 const DEFAULT_OPTIONS = {
@@ -647,7 +655,7 @@ async function toggleSite(db, request) {
   if (!key) throw new AppError('chave_ausente', 401);
   if (!safeEqual(await hashPass(cred.salt, key), cred.hash)) throw new AppError('chave_invalida', 403);
   await setSetting(db, SITE_OFF_ID, disabled ? 'true' : 'false');
-  return json({ disabled });
+  return json({ disabled }, 200, CONTROL_CORS);
 }
 
 async function setSiteControlKey(db, me, request) {
@@ -662,16 +670,19 @@ async function setSiteControlKey(db, me, request) {
 export function createApplication({ db }) {
   return async function handle(ctx) {
     const request = ctx.request;
+    let corsOpen = false;
     try {
-      requireSameOrigin(request);
       const path = applicationPath(request);
+      corsOpen = path === '/api/site-status' || path === '/api/site-toggle';
+      if (!corsOpen) requireSameOrigin(request);
+      if (request.method === 'OPTIONS' && corsOpen) return new Response(null, { status: 204, headers: CONTROL_CORS });
 
       if (path === '/api/health' && request.method === 'GET') return json({ ok: true });
       if (path === '/api/login' && request.method === 'POST') return await login(db, request);
       if (path === '/api/setup' && request.method === 'POST') return await setup(db, request);
       if (path === '/api/logout' && request.method === 'POST') return await logout(db, request);
       if (path === '/api/site-status' && request.method === 'GET') {
-        return json({ disabled: (await getSetting(db, SITE_OFF_ID)) === 'true' });
+        return json({ disabled: (await getSetting(db, SITE_OFF_ID)) === 'true' }, 200, CONTROL_CORS);
       }
       if (path === '/api/site-toggle' && request.method === 'POST') return await toggleSite(db, request);
 
@@ -718,8 +729,8 @@ export function createApplication({ db }) {
 
       throw new AppError('not_found', 404);
     } catch (error) {
-      if (error instanceof AppError) return errorJson(error.code, error.status);
-      return errorJson('service_unavailable', 503);
+      if (error instanceof AppError) return errorJson(error.code, error.status, corsOpen ? CONTROL_CORS : undefined);
+      return errorJson('service_unavailable', 503, corsOpen ? CONTROL_CORS : undefined);
     }
   };
 }
