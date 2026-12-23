@@ -6,205 +6,225 @@
 <meta name="google" content="notranslate">
 <title>Controle do site — AMI Integração</title>
 <link rel="icon" type="image/png" href="assets/ami-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #17141a;
-    --card: #221d27;
-    --line: rgba(255, 255, 255, .1);
-    --ink: #f4efe4;
-    --muted: #a89e8d;
-    --red: #ff3b52;
-    --gold: #ffb020;
-    --green: #2ecc71;
-  }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    margin: 0; min-height: 100vh; color: #f4efe4;
     font-family: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
-    display: flex; align-items: center; justify-content: center; padding: 24px;
+    background:
+      radial-gradient(ellipse 65% 45% at 50% 6%, rgba(201, 21, 31, .1), transparent 72%),
+      radial-gradient(ellipse 80% 55% at 50% 100%, rgba(201, 21, 31, .06), transparent 70%),
+      #050506;
+    display: flex; align-items: center; justify-content: center; padding: 28px 16px;
   }
+  .wrap { width: 100%; max-width: 520px; }
   .card {
-    width: 100%; max-width: 480px; background: var(--card);
-    border: 1px solid var(--line); border-radius: 16px; padding: 28px;
+    background: rgba(16, 14, 17, .92); border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 18px; padding: 30px 28px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
   }
-  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-  .brand img { width: 44px; height: 44px; object-fit: contain; }
-  h1 { font-size: 20px; margin: 0; }
-  .sub { font-size: 13px; color: var(--muted); margin: 0 0 20px; }
-  label { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 5px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img {
+    width: 52px; height: 52px; object-fit: contain; border-radius: 12px;
+    background: #17141a; border: 1px solid rgba(255, 255, 255, .1); padding: 6px;
+  }
+  .brand b { display: block; font-size: 22px; letter-spacing: .5px; }
+  .brand span { display: block; font-size: 10px; letter-spacing: 2.5px; color: #a89e8d; text-transform: uppercase; margin-top: 2px; }
+  h1 { font-size: 26px; margin: 22px 0 10px; font-weight: 700; }
+  .desc { font-size: 13px; line-height: 1.6; color: #a89e8d; margin: 0 0 18px; }
+  hr { border: 0; border-top: 1px solid rgba(255, 255, 255, .08); margin: 0 0 18px; }
+  .who { font-size: 12px; color: #a89e8d; margin: 0 0 16px; }
+  label { display: block; font-size: 12px; color: #a89e8d; margin: 12px 0 5px; }
   input {
-    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
-    background: #1c1821; color: var(--ink); font-size: 14px; outline: none;
+    width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .12);
+    background: #141118; color: #f4efe4; font-size: 14px; outline: none; font-family: inherit;
   }
-  input:focus { border-color: var(--gold); }
-  .status {
-    display: flex; align-items: center; gap: 10px; margin: 20px 0 6px;
-    padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line);
-    background: #1c1821; font-size: 15px; font-weight: 600;
-  }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
-  .status.on .dot { background: var(--green); }
-  .status.off .dot { background: var(--red); }
-  .status small { font-weight: 400; color: var(--muted); font-size: 12px; }
-  .actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  input:focus { border-color: #FFB020; }
+  .err { font-size: 12px; color: #ff8a80; margin: 10px 0 0; min-height: 16px; }
   button {
-    flex: 1; min-width: 120px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line);
-    font-size: 14px; font-weight: 700; cursor: pointer; color: var(--ink); background: #2e2833;
-    font-family: inherit;
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .12);
+    font-size: 14px; font-weight: 600; cursor: pointer; color: #f4efe4; background: transparent;
+    font-family: inherit; margin-top: 12px;
   }
-  button:hover { filter: brightness(1.15); }
-  button:disabled { opacity: .5; cursor: wait; }
-  button.danger { background: var(--red); border-color: var(--red); color: #fff; }
-  button.ok { background: var(--green); border-color: var(--green); color: #123; }
-  button.gold { background: var(--gold); border-color: var(--gold); color: #27251f; }
-  .msg { margin-top: 14px; font-size: 13px; line-height: 1.5; min-height: 20px; color: var(--muted); }
+  button:hover:not(:disabled) { filter: brightness(1.2); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: #c9151f; border-color: #c9151f; color: #fff; }
+  .status {
+    display: flex; gap: 12px; align-items: flex-start; border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 12px; padding: 14px 16px; background: #141118;
+  }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: #a89e8d; margin-top: 4px; flex: none; }
+  .status.on { border-color: rgba(46, 204, 113, .55); }
+  .status.on .dot { background: #2ecc71; box-shadow: 0 0 8px rgba(46, 204, 113, .7); }
+  .status.on b { color: #2ecc71; }
+  .status.off { border-color: rgba(255, 59, 82, .55); }
+  .status.off .dot { background: #ff3b52; box-shadow: 0 0 8px rgba(255, 59, 82, .7); }
+  .status.off b { color: #ff3b52; }
+  .status b { display: block; font-size: 14px; }
+  .status small { display: block; font-size: 12px; color: #a89e8d; margin-top: 3px; line-height: 1.5; }
+  .row { display: flex; gap: 12px; }
+  .row button { flex: 1; }
+  .danger { background: #ff3b52; border-color: #ff3b52; color: #fff; }
+  .ok { background: #2ecc71; border-color: #2ecc71; color: #0c2b1a; }
+  .msg { font-size: 12.5px; margin: 14px 0 0; min-height: 18px; color: #2ecc71; line-height: 1.5; }
   .msg.error { color: #ff8a80; }
-  .msg.success { color: #9ccc9c; }
-  .foot { margin: 18px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .back { display: inline-block; margin-top: 18px; font-size: 12.5px; color: #a89e8d; text-decoration: none; }
+  .back:hover { color: #f4efe4; }
+  .foot { text-align: center; font-size: 11px; color: #6d6558; margin: 18px 0 0; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div class="card">
-  <div class="brand">
-    <img src="assets/ami-logo.png" alt="AMI">
+<div class="wrap">
+  <div class="card">
+    <div class="brand">
+      <img src="assets/ami-logo.png" alt="AMI">
+      <div><b>AMI</b><span>Integração de membros</span></div>
+    </div>
     <h1>Controle do site</h1>
+    <p class="desc">Desligar o site bloqueia o uso dos cadastros, café e relatórios. Nada é apagado e o login continua funcionando para religar o sistema.</p>
+    <hr>
+
+    <p id="who" class="who" hidden></p>
+
+    <form id="login-form" hidden>
+      <label>E-mail
+        <input id="login-email" type="email" autocomplete="username" placeholder="voce@email.com" required>
+      </label>
+      <label>Senha
+        <input id="login-pass" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+      </label>
+      <p id="login-err" class="err"></p>
+      <button id="btn-login" class="primary" type="submit">Entrar</button>
+      <p class="desc" style="margin:14px 0 0">Entre com a sua conta de administrador para controlar o site.</p>
+    </form>
+
+    <div id="panel" hidden>
+      <div class="status" id="statusBox">
+        <span class="dot"></span>
+        <div>
+          <b id="statusTitle">Verificando…</b>
+          <small id="statusSub">Consultando o estado do sistema.</small>
+        </div>
+      </div>
+      <button id="btnCheck" type="button">Verificar estado</button>
+      <div class="row">
+        <button id="btnOff" class="danger" type="button">Desligar o site</button>
+        <button id="btnOn" class="ok" type="button">Religar o site</button>
+      </div>
+      <p id="msg" class="msg"></p>
+      <a class="back" href="index.html">← Voltar ao sistema</a>
+    </div>
   </div>
-  <p class="sub">AMI Integração — desligar e religar sem mexer nos cadastros, café ou usuários.</p>
-
-  <label for="url">Endereço do sistema</label>
-  <input id="url" type="text" autocomplete="off" placeholder="https://ami-integracao-f04w9wpuzyz.qoder.website">
-
-  <label for="ctrlkey">Chave de controle</label>
-  <input id="ctrlkey" type="password" autocomplete="off">
-
-  <div class="status" id="status"><span class="dot"></span><span id="statusText">Não verificado</span></div>
-  <small style="color:var(--muted);font-size:12px;" id="statusDetail">Clique em “Verificar estado” para saber como o site está agora.</small>
-
-  <div class="actions">
-    <button type="button" class="gold" id="btnCheck">Verificar estado</button>
-    <button type="button" class="danger" id="btnOff">Desligar o site</button>
-    <button type="button" class="ok" id="btnOn">Religar o site</button>
-  </div>
-
-  <div class="msg" id="msg"></div>
-  <p class="foot">A chave de controle é definida no app, em <b>Usuários → Controle do site</b>. Deixe o endereço em branco para usar o mesmo servidor desta página.</p>
+  <p class="foot">AMI Pacheco &nbsp•&nbsp; AMI Amendoeira — São Gonçalo, RJ</p>
 </div>
 
 <script>
 (function () {
-  var LS = 'ami-controle';
-  var DEFAULTS = { url: 'https://ami-integracao-f04w9wpuzyz.qoder.website' };
+  var ROLE_LABEL = { geral: 'administrador geral', admin: 'administrador', user: 'usuário' };
+  var canManage = false;
   var $ = function (id) { return document.getElementById(id); };
-  var saved = {};
-  try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { saved = {}; }
-  $('url').value = saved.url || DEFAULTS.url;
-  $('ctrlkey').value = saved.ctrlkey || '';
 
-  function base() {
-    var v = $('url').value.trim().replace(/\/+$/, '');
-    if (!v) return window.location.origin;
-    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
-    return v;
-  }
-
-  function persist() {
-    localStorage.setItem(LS, JSON.stringify({
-      url: $('url').value.trim(),
-      ctrlkey: $('ctrlkey').value.trim()
-    }));
-  }
-
-  function setMsg(text, kind) {
-    var m = $('msg');
-    m.textContent = text || '';
-    m.className = 'msg' + (kind ? ' ' + kind : '');
-  }
-
-  function setStatus(state, detail) {
-    var s = $('status');
-    s.className = 'status' + (state ? ' ' + state : '');
-    $('statusText').textContent = state === 'on' ? 'Site ATIVO' : state === 'off' ? 'Site DESLIGADO' : 'Não verificado';
-    $('statusDetail').textContent = detail || '';
-  }
-
-  function busy(on) {
-    ['btnCheck', 'btnOff', 'btnOn'].forEach(function (id) { $(id).disabled = on; });
-  }
-
-  function call(path, body) {
-    var opts = {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: { accept: 'application/json' },
-      credentials: 'same-origin'
-    };
+  function api(path, body) {
+    var opts = { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } };
     if (body !== undefined) {
       opts.headers['content-type'] = 'application/json';
       opts.body = JSON.stringify(body);
     }
-    return fetch(base() + '/functions/v1/app' + path, opts).then(function (res) {
+    return fetch('/functions/v1/app' + path, opts).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (data) {
         if (!res.ok) {
-          var message = data && data.error ? data.error : ('HTTP ' + res.status);
-          throw new Error(message);
+          var e = new Error((data && data.error) || ('HTTP ' + res.status));
+          e.code = (data && data.error) || ('HTTP ' + res.status);
+          throw e;
         }
         return data;
       });
     });
   }
 
-  function explain(err) {
-    var m = String((err && err.message) || err);
-    if (m.indexOf('chave_nao_configurada') >= 0) return 'Ainda não há chave de controle no sistema. Defina uma no app, em Usuários → Controle do site.';
-    if (m.indexOf('chave_invalida') >= 0) return 'Chave de controle incorreta. Confira a chave definida no app.';
-    if (m.indexOf('chave_ausente') >= 0) return 'Informe a chave de controle.';
-    if (m.indexOf('origin_forbidden') >= 0 || m.indexOf('invalid_origin') >= 0) return 'O servidor recusou o pedido feito a partir desta página. Abra a página de controle pelo endereço do sistema.';
-    if (m.indexOf('HTTP 404') >= 0) return 'Este endereço não hospeda o sistema AMI Integração. Use o endereço padrão deste campo.';
-    if (m.indexOf('Failed to fetch') >= 0 || m.indexOf('NetworkError') >= 0 || m.indexOf('Load failed') >= 0) return 'Sem conexão com o servidor (rede ou endereço errado).';
-    return 'Falhou: ' + m;
+  function setMsg(text, kind) {
+    $('msg').textContent = text || '';
+    $('msg').className = 'msg' + (kind ? ' ' + kind : '');
   }
 
-  function check() {
-    persist(); busy(true); setMsg('');
-    call('/api/site-status').then(function (st) {
-      busy(false);
-      if (st && st.disabled === true) {
-        setStatus('off', 'O site está fora do ar para todos neste momento.');
-        setMsg('Estado atualizado: site desligado.', 'success');
-      } else {
-        setStatus('on', 'O site está no ar para todos.');
-        setMsg('Estado atualizado: site ativo.', 'success');
-      }
+  function renderStatus(disabled) {
+    var box = $('statusBox');
+    box.className = 'status ' + (disabled ? 'off' : 'on');
+    $('statusTitle').textContent = disabled ? 'Site desligado' : 'Site ativo';
+    $('statusSub').textContent = disabled
+      ? 'Os usuários veem a tela de manutenção até o sistema ser religado.'
+      : 'Todos os usuários podem acessar normalmente.';
+    $('btnOff').disabled = disabled || !canManage;
+    $('btnOn').disabled = !disabled || !canManage;
+  }
+
+  function check(silent) {
+    api('/api/site-status').then(function (st) {
+      renderStatus(st && st.disabled === true);
+      if (!silent) setMsg(st && st.disabled === true ? 'Estado atualizado: site desligado.' : 'Estado atualizado: site ativo.');
     }).catch(function (e) {
-      busy(false);
-      setStatus('', 'Não foi possível consultar agora.');
-      setMsg(explain(e), 'error');
+      if (e.code === 'login_required') { showLogin(); return; }
+      renderStatus(false);
+      setMsg('Não foi possível consultar o estado agora: ' + e.message, 'error');
     });
+  }
+
+  function showLogin() {
+    $('who').hidden = true;
+    $('panel').hidden = true;
+    $('login-form').hidden = false;
+  }
+
+  function showPanel(user) {
+    canManage = user.role === 'geral' || user.role === 'admin';
+    $('login-form').hidden = true;
+    $('who').hidden = false;
+    $('panel').hidden = false;
+    $('who').textContent = 'Conectado como ' + user.name + ' · ' + (ROLE_LABEL[user.role] || 'usuário');
+    if (!canManage) setMsg('Somente administradores podem ligar ou desligar o site.', 'error');
+    check(true);
   }
 
   function toggle(disabled) {
-    persist();
-    var key = $('ctrlkey').value.trim();
-    if (!key) { setMsg('Informe a chave de controle.', 'error'); return; }
-    busy(true); setMsg(disabled ? 'Desligando o site…' : 'Religando o site…');
-    call('/api/site-toggle', { key: key, disabled: disabled }).then(function (res) {
-      busy(false);
-      if (res && res.disabled === true) {
-        setStatus('off', 'O site está fora do ar para todos neste momento.');
-        setMsg('Site desligado. Nenhum dado foi apagado — ao religar, tudo volta exatamente como estava.', 'success');
-      } else {
-        setStatus('on', 'O site voltou ao ar.');
-        setMsg('Site religado. Cadastros, café e usuários continuam os mesmos.', 'success');
-      }
+    api('/api/site-toggle', { disabled: disabled }).then(function (res) {
+      renderStatus(res && res.disabled === true);
+      setMsg(disabled
+        ? 'Site desligado. Os usuários não conseguem usar o sistema até você religar.'
+        : 'Site religado. Os usuários voltaram a acessar o sistema.');
     }).catch(function (e) {
-      busy(false);
-      setMsg(explain(e), 'error');
+      if (e.code === 'login_required') { showLogin(); return; }
+      setMsg('Não foi possível alterar o estado do site: ' + e.message, 'error');
     });
   }
 
-  $('btnCheck').addEventListener('click', check);
+  $('login-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    $('login-err').textContent = '';
+    $('btn-login').disabled = true;
+    api('/api/login', { email: $('login-email').value.trim(), password: $('login-pass').value }).then(function (data) {
+      $('btn-login').disabled = false;
+      $('login-pass').value = '';
+      showPanel(data.user);
+    }).catch(function (e) {
+      $('btn-login').disabled = false;
+      $('login-err').textContent = e.code === 'invalid_credentials'
+        ? 'E-mail ou senha incorretos.'
+        : 'Não foi possível entrar: ' + e.code;
+    });
+  });
+  $('btnCheck').addEventListener('click', function () { check(false); });
   $('btnOff').addEventListener('click', function () { toggle(true); });
   $('btnOn').addEventListener('click', function () { toggle(false); });
-  check();
+
+  api('/api/state').then(function (data) {
+    showPanel(data.user);
+  }).catch(function (e) {
+    if (e.code === 'login_required' || e.code === 'setup_required') showLogin();
+    else { showLogin(); $('login-err').textContent = 'Não foi possível falar com o servidor. Verifique a internet.'; }
+  });
 })();
 </script>
 </body>

@@ -2088,19 +2088,6 @@ function renderUsers() {
           <div id="opt-panel"></div>
           <button class="btn btn-primary admin-submit" id="opt-save" type="button">Salvar opções</button>
         </div>
-        ${isGeneral() ? `
-        <div class="panel">
-          <div class="panel-title">${SVG_LOCK} Controle do site
-            <span class="panel-link" style="cursor:default">Ligar / desligar</span>
-          </div>
-          <p class="admin-hint opt-hint">A página <b>controle.html</b> liga e desliga o app para todos, sem apagar nada. Defina aqui a chave de controle que essa página vai usar.</p>
-          <form id="site-key-form" novalidate>
-            <label class="span-2">Chave de controle (mínimo 8 caracteres)
-              <input id="site-key" type="password" autocomplete="off" placeholder="Defina a chave de controle">
-            </label>
-            <button class="btn btn-primary admin-submit" type="submit">Salvar chave de controle</button>
-          </form>
-        </div>` : ''}
       </div>
     </div>`;
   $('#acc-name').value = geralMode ? GENERAL_ADMIN.name : editing ? editing.name : '';
@@ -2122,21 +2109,6 @@ function renderUsers() {
   renderOptionsPanel();
   $('#opt-save').addEventListener('click', submitOptions);
   $('#opt-panel').addEventListener('click', onOptionsPanelClick);
-  const siteKeyForm = $('#site-key-form');
-  if (siteKeyForm) siteKeyForm.addEventListener('submit', submitSiteKey);
-}
-
-async function submitSiteKey(e) {
-  e.preventDefault();
-  const key = $('#site-key').value.trim();
-  if (key.length < 8) { toast('A chave de controle precisa ter pelo menos 8 caracteres.', { type: 'danger' }); return; }
-  try {
-    await API.call('/api/site-control-key', { key });
-    $('#site-key').value = '';
-    toast('Chave de controle salva. Use-a na página controle.html para ligar e desligar o site.');
-  } catch {
-    toast('Não foi possível salvar a chave de controle. Somente o administrador geral pode alterá-la.', { type: 'danger' });
-  }
 }
 
 /* ═════════ Opções do cadastro (somente administradores) ═════════ */
